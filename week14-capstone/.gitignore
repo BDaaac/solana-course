@@ -1,0 +1,7 @@
+node_modules/
+dist/
+target/
+*-keypair.json
+id.json
+.env
+.env.*

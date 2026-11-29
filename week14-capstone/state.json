@@ -1,0 +1,27 @@
+{
+  "cluster": "devnet",
+  "programId": "HPNZSca7gw485NhgM7VsckLnKPsP4aYihxTwFXPQnP9D",
+  "admin": "61NZBvG8xrKpyUU9YwgRbBFoz4QbU4c2qktkvgN3FCph",
+  "pdas": {
+    "archiveState": "Giep1qkQawQvY39gProHL8Nv5i5jdmkPcM5diWz7V1g4",
+    "treasury": "CcedTakmmbUpYkhvqC8yJacBbNL2VG6uridSSjniPB4T",
+    "shardMint": "7YaUGUfVceustqLtirKkJz5nXidc8Cbis1UbeYvVgFHS"
+  },
+  "transactions": {
+    "claimDaily": "5zeUzRWHuqMPUXpcRbV2AoHeQyYrGJN2bZPqKkeoiiCdqoSGBAsSMcp616u2YCWdupokUbaaMHzeNmwgaii6dxP8",
+    "freeTicketPull": "5pgEC5KFcDRfHiVY6xBu1dqqy591Woijh5SqXHP8dJF7g9NVZHYNKRz982efBLbns6wjMXU3BMD7q1C7RZk566wu",
+    "pullFive": "5acvH1x67e5pPASSSdY7EQQRQofjQBrjDCWXvFkVirNk7Q5d7HAivtyFng2ofcHxCiXaTSWycR5D7AypkxvS8tNQ",
+    "craftCharacter": "2SjDPg4ZpDUACSroh7Va33BvJfBnLSq1yrrJ4ZXDNwufxD1QikFyfAFmZ1YxhVm9jngosM3V4ooHxnSuE7DQAScx",
+    "voteProposal": "4zr2MdhnoSNQHq89fbtbUw7k1SrrsENUEKQoGHobr2bbm1DE16n2vcxPJj2ef13uboVvfYAF81fAoLkEgrHBJNmR",
+    "refundProposal": "3FdeNrP9FZNuUKRqcymCCvWk4UshYBqLJL32ZrhnLUEYDP5fbVUZo9QLqzd373PPVazrnKhto3SrwbJEDs2Fq7S9"
+  },
+  "testsPassed": [
+    "claim_daily_with_free_ticket",
+    "pull_ticket_and_pull_five_with_miss_mechanic",
+    "craft_character_burn_cpi",
+    "negative_card_already_owned_and_invalid_novel",
+    "vote_once_and_admin_only_guards",
+    "proposal_reject_and_escrow_refund",
+    "negative_double_refund"
+  ]
+}
