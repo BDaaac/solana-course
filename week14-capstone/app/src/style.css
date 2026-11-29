@@ -2995,3 +2995,26 @@ button:disabled {
     height: 165px;
   }
 }
+
+/* ─────────────────────────── Archive Site Deep-Links ─────────────────────────── */
+.tab-btn.archive-ext-link {
+  text-decoration: none;
+  border-color: rgba(229, 185, 97, 0.35);
+  color: var(--gold-bright);
+  background: rgba(229, 185, 97, 0.08);
+}
+
+.tab-btn.archive-ext-link:hover {
+  background: rgba(229, 185, 97, 0.2);
+  border-color: var(--gold);
+}
+
+.archive-btn-link {
+  text-decoration: none;
+  border-color: rgba(229, 185, 97, 0.45);
+  color: var(--gold-bright);
+}
+
+.archive-btn-link:hover {
+  background: rgba(229, 185, 97, 0.16);
+}

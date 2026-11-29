@@ -30,12 +30,14 @@ import {
 import catalogRaw from "./data/catalog.json";
 import type { CatalogData, CharacterCard, NovelInfo } from "./data/types";
 import {
+  ARCHIVE_SITE_URL,
   ARCHIVE_STATE_PDA,
   PROGRAM_ID,
   SHARD_MINT_PDA,
   TREASURY_PDA,
   explorerAddr,
   explorerTx,
+  getNovelArchiveUrl,
 } from "./config";
 import {
   type ArchiveStateView,
@@ -678,6 +680,16 @@ export const App: React.FC = () => {
             <Trophy size={15} />
             <span>Зал Славы</span>
           </button>
+          <a
+            href={ARCHIVE_SITE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="tab-btn archive-ext-link"
+            title="Перейти на основной сайт-музей «Архив Новелл»"
+          >
+            <ExternalLink size={14} />
+            <span>Сайт Архива</span>
+          </a>
         </nav>
 
         <div className="topbar-right">
@@ -913,6 +925,18 @@ export const App: React.FC = () => {
                     <Eye size={16} />
                     <span>Превью Limbus</span>
                   </button>
+
+                  <a
+                    href={getNovelArchiveUrl(selectedNovel.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-preview archive-btn-link"
+                    title={`Открыть страницу «${selectedNovel.title}» на основном сайте Архива`}
+                  >
+                    <BookOpen size={15} />
+                    <span>В Архив тома</span>
+                    <ExternalLink size={13} />
+                  </a>
                 </div>
                 {!wallet && (
                   <p className="wallet-hint">

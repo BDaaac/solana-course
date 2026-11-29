@@ -1,6 +1,7 @@
 import React from "react";
-import { X, Sparkles, BookOpen, Shield } from "lucide-react";
+import { X, Sparkles, BookOpen, Shield, ExternalLink } from "lucide-react";
 import type { CharacterCard, NovelInfo } from "../data/types";
+import { getNovelArchiveUrl } from "../config";
 
 interface DossierModalProps {
   card: CharacterCard | null;
@@ -41,6 +42,17 @@ export const DossierModal: React.FC<DossierModalProps> = ({ card, novel, onClose
                 <span>{novel.subtitle}</span>
               </div>
             </div>
+            <a
+              href={getNovelArchiveUrl(novel.id)}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-gold full"
+              style={{ marginTop: 10, textDecoration: "none" }}
+            >
+              <BookOpen size={15} />
+              <span>Перейти в Архив новеллы</span>
+              <ExternalLink size={14} />
+            </a>
           </div>
 
           <div className="dossier-content-col">

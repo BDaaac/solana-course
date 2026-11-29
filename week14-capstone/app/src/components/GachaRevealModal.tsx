@@ -14,7 +14,7 @@ import {
   Eye,
 } from "lucide-react";
 import type { CharacterCard, NovelInfo } from "../data/types";
-import { explorerTx } from "../config";
+import { explorerTx, getNovelArchiveUrl } from "../config";
 import { HoloCard } from "./HoloCard";
 import { LimbusWebGLStage, type ExtractionTier } from "./LimbusWebGLStage";
 import { getHeroRevealQuote } from "../data/quotes";
@@ -972,6 +972,18 @@ const GachaRevealSession: React.FC<{
                 <span>Ещё извлечение · {pullPriceSol} SOL</span>
               </button>
             )}
+
+            <a
+              className="btn-ghost"
+              href={getNovelArchiveUrl(result.novel.id)}
+              target="_blank"
+              rel="noreferrer"
+              title={`Открыть страницу «${result.novel.title}» на основном сайте Архива`}
+            >
+              <BookOpen size={15} />
+              <span>В Архив «{result.novel.title}»</span>
+              <ExternalLink size={13} />
+            </a>
 
             {result.signature && (
               <a

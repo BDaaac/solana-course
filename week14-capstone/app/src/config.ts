@@ -61,3 +61,22 @@ export function explorerTx(sig: string): string {
 export function explorerAddr(addr: string): string {
   return `https://explorer.solana.com/address/${addr}?cluster=devnet`;
 }
+
+/** Live Museum / Novel Archive website deployed on GitHub Pages */
+export const ARCHIVE_SITE_URL = "https://bdaaac.github.io/my_fav_novel/";
+
+export const NOVEL_ARCHIVE_ROUTES: Record<number, string> = {
+  0: "books/lord-of-mysteries/",
+  1: "books/passivki/",
+  2: "books/baccano/",
+  3: "books/my-house-of-horrors/",
+  4: "books/reverend-gu/",
+  5: "books/escape-hotel/",
+  6: "books/avatar-king/",
+  7: "books/ghost-work/",
+};
+
+export function getNovelArchiveUrl(novelId: number): string {
+  const rel = NOVEL_ARCHIVE_ROUTES[novelId];
+  return rel ? `${ARCHIVE_SITE_URL}${rel}` : ARCHIVE_SITE_URL;
+}
