@@ -770,7 +770,7 @@
     .timeline-events {
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 8px;
       position: relative;
     }
 
@@ -825,7 +825,7 @@
     }
 
     .tx-table th, .tx-table td {
-      padding: 10px 14px;
+      padding: 7px 14px;
       border-bottom: 1px solid rgba(94, 220, 244, 0.22);
       text-align: left;
       font-size: 0.84rem;
@@ -936,6 +936,11 @@
       .feature-grid, .pda-grid, .stats-grid { grid-template-columns: repeat(2, 1fr); }
       .split-layout, .tier-grid { grid-template-columns: 1fr; }
     }
+    @media (max-height: 800px) {
+      .timeline-container { margin-top: 0; }
+      .timeline-text { padding: 8px 14px; }
+      .slide:has(.timeline-container) { padding-bottom: 64px; }
+    }
 
     /* Clean Print -> Save as PDF (1 slide per landscape page) */
     @media print {
@@ -959,14 +964,14 @@
           <div class="hero-eyebrow">ALMAU SOLANA COURSE · DEMO DAY · НЕДЕЛЯ 14–15</div>
           <h1 class="pixel-hero-text">АРХИВ НОВЕЛЛ · WEB3</h1>
           <p class="hero-tagline">
-            Децентрализованная коллекционная картотека героев веб-новелл с честной on-chain гачей в стиле Limbus Company, крафтом за SPL-токены <strong>SHARD</strong>, Ареной 3×3 и DAO-голосованием на <strong>Solana Devnet</strong>.
+            Коллекционная гача по героям веб-новелл. Правила круток исполняет программа в <strong>Solana Devnet</strong>, коллекция хранится в PDA игрока, а недостающих героев крафтят за SPL-токен <strong>SHARD</strong>.
           </p>
 
           <div class="hero-badges">
-            <span class="hero-badge">SOLANA ANCHOR · 12 ИНСТРУКЦИЙ</span>
+            <span class="hero-badge">RUST + ANCHOR · 12 ИНСТРУКЦИЙ</span>
             <span class="hero-badge">8 ВСЕЛЕННЫХ · 217 КАРТОЧЕК</span>
-            <span class="hero-badge">3D WEBGL + РЫЧАГ LIMBUS</span>
-            <span class="hero-badge">АРЕНА 3×3 + DAO ЭСКРОУ</span>
+            <span class="hero-badge">SPL-ТОКЕН SHARD · MINT И BURN</span>
+            <span class="hero-badge">ЗАЛОГ SOL В PDA-ЭСКРОУ</span>
           </div>
 
           <div class="hero-showcase">
@@ -1005,7 +1010,7 @@
           </div>
 
           <div class="hero-footer-row">
-            <div class="author-chip">ВАРИАНТ Б (СВОЙ MVP) · АВТОР: ДИМАШ (BDAAAC)</div>
+            <div class="author-chip">ВАРИАНТ Б (СВОЙ MVP) · КОМАНДА: ДИМАШ (BDAAAC) И ЕЩЁ ЧЕТВЕРО</div>
             <a href="https://explorer.solana.com/address/HPNZSca7gw485NhgM7VsckLnKPsP4aYihxTwFXPQnP9D?cluster=devnet" target="_blank" class="pixel-btn">SOLANA EXPLORER (DEVNET) ↗</a>
           </div>
         </div>
@@ -1032,11 +1037,11 @@
 
             <div class="panel-dark pixel-corners yellow">
               <span class="pixel-label cyan" style="margin-bottom: 10px;">РЕШЕНИЕ ON-CHAIN (SOLANA)</span>
-              <h3 style="color: var(--neon-cyan);">Проверяемая экономика без посредников</h3>
+              <h3 style="color: var(--neon-cyan);">Правила в программе, данные в аккаунтах</h3>
               <ul class="bullet-stack">
-                <li><strong>Честный Pity 5/5 + 20% промах:</strong> логика дропа, 256-битная карта коллекции и бесплатные билеты живут в <code>CollectorProfile</code> PDA.</li>
-                <li><strong>Реальный SPL-токен <code>SHARD</code>:</strong> минтится за крутки, промахи, бонус дня, голоса и победы в Арене; сжигается (<code>burn</code>) для крафта любого героя.</li>
-                <li><strong>Возвратный PDA-эскроу + DAO:</strong> залог <code>0.05 SOL</code> за новую новеллу лежит в PDA. При отказе автор сам забирает SOL кнопкой <strong>Refund</strong>; <code>VoteReceipt</code> гарантирует <strong>1 кошелёк = 1 голос</strong>.</li>
+                <li><strong>Открытые шансы и гарант:</strong> SSR 10%, не позже пятой крутки. Правила исполняет программа, а коллекция, гарант и билеты лежат в <code>CollectorProfile</code> PDA.</li>
+                <li><strong>SPL-токен <code>SHARD</code>:</strong> выпускает его только программа (<code>mint_to</code> с подписью PDA). Крафт героя сжигает токены игрока (<code>burn</code>).</li>
+                <li><strong>Залог в PDA-эскроу:</strong> <code>0.05 SOL</code> за заявку держит программа. При отказе автор сам забирает их через <code>refund_proposal</code>. <code>VoteReceipt</code> даёт <strong>1 кошельку 1 голос</strong>.</li>
               </ul>
             </div>
           </div>
@@ -1074,42 +1079,42 @@
           <div class="pixel-bar-chart" id="novelBarChart">
             <div class="chart-bar-group">
               <div class="chart-value">20</div>
-              <div class="chart-bar" data-height="57%"></div>
+              <div class="chart-bar" data-height="90px"></div>
               <div class="chart-bar-label">Повелитель тайн</div>
             </div>
             <div class="chart-bar-group">
               <div class="chart-value">27</div>
-              <div class="chart-bar pink" data-height="77%"></div>
+              <div class="chart-bar pink" data-height="122px"></div>
               <div class="chart-bar-label">Пассивки</div>
             </div>
             <div class="chart-bar-group">
               <div class="chart-value">27</div>
-              <div class="chart-bar yellow" data-height="77%"></div>
+              <div class="chart-bar yellow" data-height="122px"></div>
               <div class="chart-bar-label">Шумиха! (AI-арт)</div>
             </div>
             <div class="chart-bar-group">
               <div class="chart-value">35</div>
-              <div class="chart-bar" data-height="100%"></div>
+              <div class="chart-bar" data-height="158px"></div>
               <div class="chart-bar-label">Дом ужасов</div>
             </div>
             <div class="chart-bar-group">
               <div class="chart-value">30</div>
-              <div class="chart-bar pink" data-height="86%"></div>
+              <div class="chart-bar pink" data-height="135px"></div>
               <div class="chart-bar-label">Преп. Гу (AI-арт)</div>
             </div>
             <div class="chart-bar-group">
               <div class="chart-value">28</div>
-              <div class="chart-bar yellow" data-height="80%"></div>
+              <div class="chart-bar yellow" data-height="126px"></div>
               <div class="chart-bar-label">Отель (1–3 эт.)</div>
             </div>
             <div class="chart-bar-group">
               <div class="chart-value">25</div>
-              <div class="chart-bar" data-height="71%"></div>
+              <div class="chart-bar" data-height="112px"></div>
               <div class="chart-bar-label">Аватар короля</div>
             </div>
             <div class="chart-bar-group">
               <div class="chart-value">25</div>
-              <div class="chart-bar pink" data-height="71%"></div>
+              <div class="chart-bar pink" data-height="112px"></div>
               <div class="chart-bar-label">Призраки (DDI)</div>
             </div>
           </div>
@@ -1119,41 +1124,41 @@
       <!-- ════════════════════════ SLIDE 04: 5 PRODUCT MODULES ════════════════════════ -->
       <section class="slide bg-grid-pink scanlines grain">
         <div class="slide-content">
-          <span class="pixel-label">03 // ИГРОВОЙ WEB3-ЦИКЛ (5 ВКЛАДОК)</span>
+          <span class="pixel-label">03 // ЧТО ПРОИСХОДИТ В SOLANA</span>
           <h2 style="color: var(--deep-navy); margin-bottom: 18px; text-align: center;">
-            ОТ 3D-РЫЧАГА МЕФИСТОФЕЛЯ ДО АРЕНЫ И DAO
+            ЗА КАЖДОЙ КНОПКОЙ СТОИТ ИНСТРУКЦИЯ
           </h2>
 
           <div class="feature-grid">
             <div class="feature-card">
-              <span class="feature-tag">01 · LIMBUS GACHA</span>
-              <h3>3D Зеркало и Рычаг</h3>
+              <span class="feature-tag">01 · ГАЧА</span>
+              <h3>Крутка</h3>
               <p>
-                Тянешь 3D-рычаг вниз (Three.js + GSAP) → цепи натягиваются → взрыв Зеркала с <strong>Fake-Out SSR</strong> и цитатой героя. 20% промах (+15 SHARD, 3 промаха = билет 0 SOL) и пакет <strong>×5 за 0.09 SOL</strong>.
+                <code>pull_character</code> переводит <strong>0.02 SOL</strong> в казну, выбирает карту, ставит её бит в профиле и выпускает SHARD. Всё в одной транзакции. На сайте у каждого тома своя 3D-печать: карта Таро, дверь, гонг.
               </p>
             </div>
 
             <div class="feature-card">
               <span class="feature-tag">02 · КАРТОТЕКА</span>
-              <h3>Досье и Крафт SHARD</h3>
+              <h3>Крафт за SHARD</h3>
               <p>
-                217 3D-голографических карточек с фильтрами и поиском. Открытые герои раскрывают каноничное досье, а закрытых можно <strong>скрафтить</strong>, сжигая 20/35/50 <strong>SHARD</strong> через CPI <code>burn</code>.
+                <code>craft_character</code> сжигает <strong>20, 35 или 50 SHARD</strong> через CPI <code>burn</code> и открывает выбранного героя. Уже открытого скрафтить нельзя: программа вернёт ошибку.
               </p>
             </div>
 
             <div class="feature-card">
               <span class="feature-tag">03 · АРЕНА 3×3</span>
-              <h3>Limbus Coin-Clash</h3>
+              <h3>Награда за бой</h3>
               <p>
-                Собираешь отряд из 3 выбитых героев (+15% бонус владельца + синергии вселенных), бьёшься на Монетах с ультой <strong>E.G.O</strong> и клеймишь <strong>+15/+25/+40 SHARD</strong> on-chain.
+                Бой отрядом из трёх героев идёт в браузере. <code>claim_arena_reward</code> выпускает <strong>15, 25 или 40 SHARD</strong> и не чаще раза в 60 секунд. Проверка самого боя в программе ещё впереди.
               </p>
             </div>
 
             <div class="feature-card">
-              <span class="feature-tag">04 · DAO & ЗАЛ СЛАВЫ</span>
-              <h3>Заявки и Лидерборд</h3>
+              <span class="feature-tag">04 · ЗАЯВКИ</span>
+              <h3>Голос и залог</h3>
               <p>
-                Предложение новой новеллы с эскроу <strong>0.05 SOL</strong>, голосование (+10 SHARD, 1 кошелёк = 1 голос), авто-<strong>Refund</strong> при отказе, бонус дня (+25 SHARD) и живой рейтинг Devnet.
+                <code>propose_novel</code> кладёт <strong>0.05 SOL</strong> в эскроу, <code>vote_proposal</code> даёт голос и 10 SHARD. Решение пока принимает админ с учётом голосов, при отказе автор возвращает залог.
               </p>
             </div>
           </div>
@@ -1181,17 +1186,17 @@
             <div class="pda-card yellow">
               <h4>ArchiveTreasury</h4>
               <span class="pda-seed">["treasury"]</span>
-              <p>PDA-казна SOL с круток и одобренных заявок. Вывод только подписью seeds.</p>
+              <p>PDA-казна SOL с круток и одобренных заявок. Вывести может только admin через программу.</p>
             </div>
             <div class="pda-card pink">
               <h4>ShardMint (SPL)</h4>
               <span class="pda-seed">["shard_mint"]</span>
-              <p>Токен SHARD (0 decimals) в Phantom: CPI <code>mint_to</code> и CPI <code>burn</code>.</p>
+              <p>SPL-токен SHARD без дробной части. Право выпуска у ArchiveState, а не у человека.</p>
             </div>
             <div class="pda-card">
               <h4>CollectorProfile</h4>
               <span class="pda-seed">["collector_v3", user]</span>
-              <p>256-бит маска (217 карт), Pity 0..4, билеты, промахи, стрик дня, батч ×5.</p>
+              <p>217 карт в 32 байтах: 1 бит на героя. Ещё гарант 0..4, билеты и серия дней.</p>
             </div>
             <div class="pda-card pink">
               <h4>NovelProposal</h4>
@@ -1201,22 +1206,22 @@
             <div class="pda-card yellow">
               <h4>ProposalEscrow</h4>
               <span class="pda-seed">["proposal_escrow", id]</span>
-              <p>Изолированный эскроу 0.05 SOL под заявку → Refund автору при отказе.</p>
+              <p>Отдельный залог 0.05 SOL на каждую заявку. При отказе возвращается автору.</p>
             </div>
             <div class="pda-card">
               <h4>VoteReceipt</h4>
               <span class="pda-seed">["vote", prop, voter]</span>
-              <p>Уникальный PDA-чек голоса: повторный <code>init</code> невозможен (защита от накрутки).</p>
+              <p>Чек голоса. Второй <code>init</code> по тому же адресу невозможен, поэтому голос один на кошелёк.</p>
             </div>
             <div class="pda-card pink">
               <h4>ArenaRecord</h4>
               <span class="pda-seed">["arena", user]</span>
-              <p>Победы Арены 3×3, добытые SHARD и on-chain кулдаун 60 сек (защита от спама).</p>
+              <p>Число наград, добытые SHARD и пауза 60 секунд между наградами.</p>
             </div>
           </div>
 
           <div class="cpi-strip">
-            <span><strong>CPI #1:</strong> System Program <code>transfer</code> (SOL → Treasury / Escrow / Refund)</span>
+            <span><strong>CPI #1:</strong> System Program <code>transfer</code> (SOL в казну, в залог и обратно)</span>
             <span><strong>CPI #2:</strong> SPL Token <code>mint_to</code> (подпись ArchiveState PDA)</span>
             <span><strong>CPI #3:</strong> SPL Token <code>burn</code> (сжигание SHARD при крафте)</span>
           </div>
@@ -1238,7 +1243,7 @@
                 <div class="timeline-text">
                   <span class="date">ШАГ 01 · 30 СЕК</span>
                   <h4>Phantom (Devnet) + Бонус дня</h4>
-                  <p>Подключаем кошелёк, забираем <code>claim_daily</code> (+25 SHARD + бесплатный Билет Извлечения за 0 SOL).</p>
+                  <p>Подключаем кошелёк, забираем <code>claim_daily</code>: +25 SHARD, а новому кошельку ещё и билет на крутку за 0 SOL.</p>
                 </div>
                 <div class="timeline-node"></div>
               </div>
@@ -1247,16 +1252,16 @@
                 <div class="timeline-node"></div>
                 <div class="timeline-text">
                   <span class="date">ШАГ 02 · 60 СЕК</span>
-                  <h4>3D-рычаг Мефистофеля + Извлечение ×5</h4>
-                  <p>Тянем рычаг вниз → цепи и разлом Зеркала → Fake-Out SSR + каноничная цитата → открываем досье героя.</p>
+                  <h4>Пять круток одной транзакцией</h4>
+                  <p>Подписываем <code>pull_five</code> за 0.09 SOL, вскрываем 3D-печать тома и смотрим пять карт. Одна точно SSR.</p>
                 </div>
               </div>
 
               <div class="timeline-event">
                 <div class="timeline-text">
                   <span class="date">ШАГ 03 · 50 СЕК</span>
-                  <h4>Арена 3×3 + Минт SHARD on-chain</h4>
-                  <p>Собираем отряд из 3 героев, побеждаем босса на Монетах Limbus с E.G.O и забираем +25 SHARD в Phantom.</p>
+                  <h4>Арена 3×3 и выпуск SHARD</h4>
+                  <p>Собираем отряд из 3 героев, побеждаем босса и забираем SHARD через <code>claim_arena_reward</code>. Баланс виден в Phantom.</p>
                 </div>
                 <div class="timeline-node"></div>
               </div>
@@ -1265,14 +1270,14 @@
                 <div class="timeline-node"></div>
                 <div class="timeline-text">
                   <span class="date">ШАГ 04 · 40 СЕК</span>
-                  <h4>Крафт (burn), DAO-заявка и Solana Explorer</h4>
-                  <p>Сжигаем SHARD для крафта карточки, голосуем в DAO (+10 SHARD) и показываем CPI в Solana Explorer.</p>
+                  <h4>Крафт, голос и Solana Explorer</h4>
+                  <p>Сжигаем SHARD ради героя, голосуем за заявку (+10 SHARD) и показываем вызовы CPI в Explorer.</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div style="margin-top: 22px;">
+          <div style="margin-top: 14px;">
             <a href="https://explorer.solana.com/address/HPNZSca7gw485NhgM7VsckLnKPsP4aYihxTwFXPQnP9D?cluster=devnet" target="_blank" class="pixel-btn pink-btn">ОТКРЫТЬ ПРОГРАММУ В EXPLORER ↗</a>
           </div>
         </div>
@@ -1282,9 +1287,9 @@
       <section class="slide bg-grid scanlines grain crt-glow">
         <div class="starfield" data-stars="30"></div>
         <div class="slide-content">
-          <span class="pixel-label">06 // ПОДТВЕРЖДЁННЫЕ ТРАНЗАКЦИИ DEVNET &amp; ТЕСТЫ</span>
+          <span class="pixel-label">06 // ПОДТВЕРЖДЁННЫЕ ТРАНЗАКЦИИ DEVNET</span>
           <h2 style="color: var(--neon-cyan); margin-bottom: 8px; text-align: center; text-shadow: 3px 3px 0 var(--deep-navy);">
-            ВСЕ 12 ИНСТРУКЦИЙ ПРОВЕРЕНЫ В SOLANA EXPLORER
+            9 ИНСТРУКЦИЙ МОЖНО ПРОВЕРИТЬ В EXPLORER
           </h2>
 
           <table class="tx-table">
@@ -1297,39 +1302,49 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>Апгрейд программы v4</strong></td>
-                <td><a href="https://explorer.solana.com/tx/53uop3opFLjF9gm3wBE2cgMHNyn3jRSY752uB59fpfn4HJyaPhDL5NF67Yj5pr5WTYc1KYJPbrrSPQaqYNgh2v8x?cluster=devnet" target="_blank">53uop3op…QaqYNgh2v8x ↗</a></td>
-                <td>BPFLoaderUpgradeable · 12 инструкций, 8 PDA</td>
+                <td><strong>Запуск архива</strong> (<code>initialize_archive</code>)</td>
+                <td><a href="https://explorer.solana.com/tx/5E8TuYttw1qG2hTAMVv35RqywkB1wQsjsSXpbGxi2wrTe8KJr5JiMSLArPJMBSKy7JeKXNDmZVUYTzmY9yaebFkJ?cluster=devnet" target="_blank">5E8TuYtt…9yaebFkJ ↗</a></td>
+                <td>Созданы <code>ArchiveState</code> и токен SHARD</td>
               </tr>
               <tr>
                 <td><strong>Бонус дня</strong> (<code>claim_daily</code>)</td>
-                <td><a href="https://explorer.solana.com/tx/5zeUzRWHuqMPUXpcRbV2AoHeQyYrGJN2bZPqKkeoiiCdqoSGBAsSMcp616u2YCWdupokUbaaMHzeNmwgaii6dxP8?cluster=devnet" target="_blank">5zeUzRWH…gaii6dxP8 ↗</a></td>
-                <td><code>collector_v3</code> + <code>mintTo</code> 25 SHARD + 1 Билет</td>
+                <td><a href="https://explorer.solana.com/tx/5zeUzRWHuqMPUXpcRbV2AoHeQyYrGJN2bZPqKkeoiiCdqoSGBAsSMcp616u2YCWdupokUbaaMHzeNmwgaii6dxP8?cluster=devnet" target="_blank">5zeUzRWH…aii6dxP8 ↗</a></td>
+                <td><code>mintTo</code> 25 SHARD + 1 билет за первый вход</td>
               </tr>
               <tr>
-                <td><strong>Билет · 0 SOL</strong> (<code>pull_character</code>)</td>
+                <td><strong>Крутка по билету</strong> (<code>pull_character</code>)</td>
                 <td><a href="https://explorer.solana.com/tx/5pgEC5KFcDRfHiVY6xBu1dqqy591Woijh5SqXHP8dJF7g9NVZHYNKRz982efBLbns6wjMXU3BMD7q1C7RZk566wu?cluster=devnet" target="_blank">5pgEC5KF…RZk566wu ↗</a></td>
-                <td>0 SOL списано, потрачен 1 билет + <code>mintTo</code> SHARD</td>
+                <td>0 SOL за крутку, списан 1 билет + <code>mintTo</code> SHARD</td>
               </tr>
               <tr>
-                <td><strong>Пакет ×5</strong> (<code>pull_five</code>)</td>
+                <td><strong>Пять круток</strong> (<code>pull_five</code>)</td>
                 <td><a href="https://explorer.solana.com/tx/5acvH1x67e5pPASSSdY7EQQRQofjQBrjDCWXvFkVirNk7Q5d7HAivtyFng2ofcHxCiXaTSWycR5D7AypkxvS8tNQ?cluster=devnet" target="_blank">5acvH1x6…kxvS8tNQ ↗</a></td>
-                <td>0.09 SOL → Treasury + SR, R, R, <strong>SSR Pity</strong>, <strong>Промах</strong> + 55 SHARD</td>
+                <td>0.09 SOL в казну, SR, R, R, <strong>SSR по гаранту</strong>, промах, +55 SHARD</td>
               </tr>
               <tr>
                 <td><strong>Крафт</strong> (<code>craft_character</code>)</td>
                 <td><a href="https://explorer.solana.com/tx/2SjDPg4ZpDUACSroh7Va33BvJfBnLSq1yrrJ4ZXDNwufxD1QikFyfAFmZ1YxhVm9jngosM3V4ooHxnSuE7DQAScx?cluster=devnet" target="_blank">2SjDPg4Z…E7DQAScx ↗</a></td>
-                <td>SPL Token <code>burn</code> 20 SHARD + разблокировка бита карты</td>
+                <td><code>burn</code> 20 SHARD + бит карты в профиле</td>
               </tr>
               <tr>
                 <td><strong>Арена 3×3</strong> (<code>claim_arena_reward</code>)</td>
-                <td><a href="https://explorer.solana.com/tx/3D5gUqmgtLWT7DBBoQtpTRUH2XHv3JdYxEraRfu1jTLJA4EXLiKLPs6Q3zfLYDTG9LWKmqKTzxFYpdYsQiHrCXKm?cluster=devnet" target="_blank">3D5gUqmg…YsQiHrCXKm ↗</a></td>
-                <td><code>ArenaRecord</code> PDA + <code>mintTo</code> 25 SHARD (кулдаун 60с)</td>
+                <td><a href="https://explorer.solana.com/tx/3D5gUqmgtLWT7DBBoQtpTRUH2XHv3JdYxEraRfu1jTLJA4EXLiKLPs6Q3zfLYDTG9LWKmqKTzxFYpdYsQiHrCXKm?cluster=devnet" target="_blank">3D5gUqmg…QiHrCXKm ↗</a></td>
+                <td><code>ArenaRecord</code> PDA + <code>mintTo</code> 25 SHARD</td>
               </tr>
               <tr>
-                <td><strong>DAO + Refund</strong> (<code>refund_proposal</code>)</td>
-                <td><a href="https://explorer.solana.com/tx/3FdeNrP9FZNuUKRqcymCCvWk4UshYBqLJL32ZrhnLUEYDP5fbVUZo9QLqzd373PPVazrnKhto3SrwbJEDs2Fq7S9?cluster=devnet" target="_blank">3FdeNrP9…EDs2Fq7S9 ↗</a></td>
-                <td>Возврат 0.05 SOL из <code>ProposalEscrow</code> PDA автору</td>
+                <td><strong>Заявка</strong> (<code>propose_novel</code>)</td>
+                <td><a href="https://explorer.solana.com/tx/2KjuMnZzLFW3agGxHbFjRp4fwYDVSfseBEnZNNoHQFKx5cj7ByPRRUBhQkLJwrRtLsQuGCwKtfp6gP7CPTyzpDTL?cluster=devnet" target="_blank">2KjuMnZz…PTyzpDTL ↗</a></td>
+                <td>0.05 SOL в <code>ProposalEscrow</code> PDA</td>
+              </tr>
+              <tr>
+                <td><strong>Голос</strong> (<code>vote_proposal</code>)</td>
+                <td><a href="https://explorer.solana.com/tx/4zr2MdhnoSNQHq89fbtbUw7k1SrrsENUEKQoGHobr2bbm1DE16n2vcxPJj2ef13uboVvfYAF81fAoLkEgrHBJNmR?cluster=devnet" target="_blank">4zr2Mdhn…grHBJNmR ↗</a></td>
+                <td><code>VoteReceipt</code> PDA + <code>mintTo</code> 10 SHARD</td>
+              </tr>
+              <tr>
+                <td><strong>Возврат залога</strong> (<code>refund_proposal</code>)</td>
+                <td><a href="https://explorer.solana.com/tx/3FdeNrP9FZNuUKRqcymCCvWk4UshYBqLJL32ZrhnLUEYDP5fbVUZo9QLqzd373PPVazrnKhto3SrwbJEDs2Fq7S9?cluster=devnet" target="_blank">3FdeNrP9…Ds2Fq7S9 ↗</a></td>
+                <td>0.05 SOL из эскроу автору, подпись PDA</td>
               </tr>
             </tbody>
           </table>
@@ -1354,38 +1369,38 @@
         <div class="slide-content">
           <span class="pixel-label">07 // ЧТО ДАЛЬШЕ · ПУТЬ В MAINNET</span>
           <h2 class="pixel-hero-text" style="font-size: clamp(2rem, 4.8vw, 3.8rem); margin-bottom: 14px;">
-            СПАСИБО! ГОТОВ К ВОПРОСАМ
+            СПАСИБО! ГОТОВЫ К ВОПРОСАМ
           </h2>
 
           <div class="tier-grid">
             <div class="tier-card">
               <h3>01 · SWITCHBOARD VRF</h3>
               <ul>
-                <li>Замена devnet-энтропии на криптографический VRF-оракул в Mainnet.</li>
-                <li>Полная защита от предсказуемости броска валидатором.</li>
+                <li>Сейчас бросок считается из слота, времени и адреса игрока, и его можно предсказать.</li>
+                <li>VRF даёт случайное число с доказательством, что его не подобрали.</li>
               </ul>
             </div>
 
             <div class="tier-card featured">
               <h3>02 · METAPLEX CORE NFT</h3>
               <ul>
-                <li>Выпуск выбитых SSR-героев как настоящих NFT прямо в Phantom Collectibles.</li>
-                <li>P2P-обмен карточками между читателями через Solana Escrow PDA.</li>
+                <li>Сейчас карта записана битом в профиле, и передать её нельзя. SSR станут NFT в Phantom.</li>
+                <li>Обмен карточками между игроками через эскроу PDA.</li>
               </ul>
             </div>
 
             <div class="tier-card">
-              <h3>03 · AI-АВТОРАЗБОР DAO</h3>
+              <h3>03 · МЕНЬШЕ ДОВЕРИЯ АДМИНУ</h3>
               <ul>
-                <li>Победившая в голосовании новелла автоматически разбирается ИИ-пайплайном.</li>
-                <li>Генерация досье и портретов новых томов для сообщества.</li>
+                <li>Права admin и обновления программы перейдут к мультиподписи, а заявки будут решать голоса.</li>
+                <li>Программа начнёт проверять бой на Арене. Досье победившей новеллы поможет собрать ИИ.</li>
               </ul>
             </div>
           </div>
 
           <div class="hero-footer-row" style="margin-top: 8px;">
             <a href="https://bdaaac.github.io/my_fav_novel/" target="_blank" class="pixel-btn">САЙТ АРХИВА НОВЕЛЛ ↗</a>
-            <a href="https://github.com/BDaaac/solana-course" target="_blank" class="pixel-btn">GITHUB REPO ↗</a>
+            <a href="https://github.com/BDaaac/solana-course/tree/gacha-redesign/week14-capstone" target="_blank" class="pixel-btn">GITHUB REPO ↗</a>
             <a href="https://explorer.solana.com/address/HPNZSca7gw485NhgM7VsckLnKPsP4aYihxTwFXPQnP9D?cluster=devnet" target="_blank" class="pixel-btn pink-btn">SOLANA EXPLORER ↗</a>
           </div>
         </div>
