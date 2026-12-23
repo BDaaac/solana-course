@@ -27,7 +27,6 @@ import {
   TREASURY_PDA,
   explorerAddr,
   explorerTx,
-  getNovelArchiveUrl,
 } from "./config";
 import {
   type ArchiveStateView,
@@ -867,25 +866,6 @@ export const App: React.FC = () => {
                     <small>осталось {freeTickets}</small>
                   </button>
                 )}
-              </div>
-
-              <div className="hero__links">
-                <button type="button" onClick={() => handlePreview(5)}>
-                  Попробовать пять бесплатно
-                </button>
-                <button type="button" onClick={() => handlePreview(1)}>
-                  Показать SSR
-                </button>
-                <button type="button" onClick={() => setHistoryOpen(true)}>
-                  История
-                </button>
-                <a
-                  href={getNovelArchiveUrl(selectedNovel.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Страница тома в архиве
-                </a>
               </div>
 
               <div className="odds">

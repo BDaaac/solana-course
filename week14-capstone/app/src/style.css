@@ -460,30 +460,6 @@ h4 {
   border-style: dashed;
 }
 
-.hero__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 24px;
-  margin-top: 14px;
-  font-size: 0.94rem;
-}
-
-.hero__links > * {
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font-size: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-}
-
-.hero__links > :hover {
-  color: var(--text-main);
-}
-
 .odds {
   max-width: 540px;
   margin-top: 24px;
