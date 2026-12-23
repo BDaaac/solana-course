@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { X, Sparkles, BookOpen, Shield, ExternalLink } from "lucide-react";
 import type { CharacterCard, NovelInfo } from "../data/types";
 import { getNovelArchiveUrl } from "../config";
+import { cardArt } from "../art";
 
 interface DossierModalProps {
   card: CharacterCard | null;
@@ -10,11 +11,21 @@ interface DossierModalProps {
 }
 
 export const DossierModal: React.FC<DossierModalProps> = ({ card, novel, onClose }) => {
+  useEffect(() => {
+    if (!card) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [card, onClose]);
+
   if (!card || !novel) return null;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={card.name}
         className={`dossier-modal rarity-${card.rarity.toLowerCase()}`}
         style={{ ["--novel-accent" as string]: novel.accent }}
         onClick={(e) => e.stopPropagation()}
@@ -26,7 +37,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({ card, novel, onClose
         <div className="dossier-grid">
           <div className="dossier-portrait-col">
             <div className="dossier-portrait-frame">
-              <img src={card.image} alt={card.name} />
+              <img src={cardArt(card.cardId)} alt={card.name} />
               <div className="dossier-portrait-badge">
                 <span className={`rarity-pill rarity-${card.rarity.toLowerCase()}`}>
                   {card.rarity === "SSR" && <Sparkles size={12} />}
@@ -56,7 +67,6 @@ export const DossierModal: React.FC<DossierModalProps> = ({ card, novel, onClose
           </div>
 
           <div className="dossier-content-col">
-            <div className="dossier-kicker">АРХИВНОЕ ДОСЬЕ ПЕРСОНАЖА · ПОДТВЕРЖДЕНО ON-CHAIN</div>
             <h2 className="dossier-name">{card.name}</h2>
             <p className="dossier-subtitle">{card.title}</p>
 

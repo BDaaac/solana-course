@@ -39,3 +39,6 @@ export interface CatalogData {
   novels: NovelInfo[];
   cards: CharacterCard[];
 }
+
+/** Исход одного извлечения; MISS — том не откликнулся. */
+export type ExtractionTier = "MISS" | Rarity;

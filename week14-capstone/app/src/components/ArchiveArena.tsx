@@ -13,6 +13,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { CharacterCard, NovelInfo } from "../data/types";
+import { cardArt } from "../art";
 import { isCardUnlocked, type ArenaRecordView } from "../archiveClient";
 import { explorerTx } from "../config";
 import { getHeroRevealQuote } from "../data/quotes";
@@ -206,7 +207,7 @@ function playClashSfx(kind: "coin" | "hit" | "ego" | "win" | "lose") {
   }
 }
 
-export const ArchiveArena: React.FC<ArchiveArenaProps> = ({
+const ArchiveArena: React.FC<ArchiveArenaProps> = ({
   cards,
   novels,
   unlockedBitmap,
@@ -416,14 +417,7 @@ export const ArchiveArena: React.FC<ArchiveArenaProps> = ({
       {/* Header Strip */}
       <section className="arena-header-card">
         <div>
-          <div className="banner-kicker">
-            <span>LIMBUS COIN-CLASH 3×3</span>
-            <span>·</span>
-            <span>СИНЕРГИЯ ВСЕЛЕННЫХ</span>
-            <span>·</span>
-            <span>ON-CHAIN НАГРАДА SHARD</span>
-          </div>
-          <h2 className="arena-title">Арена Архива · Столкновение Вселенных</h2>
+          <h2 className="arena-title">Арена архива</h2>
           <p className="arena-sub">
             Соберите отряд из 3 героев, победите босса в дуэлях на Монетах Зеркала и заберите
             реальные SPL-токены <strong>SHARD</strong> в блокчейне Solana Devnet.
@@ -510,7 +504,7 @@ export const ArchiveArena: React.FC<ArchiveArenaProps> = ({
                     onClick={() => toggleSelectHero(c.cardId)}
                     title="Нажмите, чтобы убрать из отряда"
                   >
-                    <img src={c.image} alt={c.name} />
+                    <img src={cardArt(c.cardId, true)} loading="lazy" alt={c.name} />
                     <div className="squad-slot__info">
                       <span className={`rarity-pill rarity-${c.rarity.toLowerCase()}`}>{c.rarity}</span>
                       <strong>{c.name}</strong>
@@ -560,7 +554,7 @@ export const ArchiveArena: React.FC<ArchiveArenaProps> = ({
                     className={`arena-pick-tile ${picked ? "is-picked" : ""} rarity-${c.rarity.toLowerCase()}`}
                     onClick={() => toggleSelectHero(c.cardId)}
                   >
-                    <img src={c.image} alt={c.name} />
+                    <img src={cardArt(c.cardId, true)} loading="lazy" alt={c.name} />
                     <div className="arena-pick-tile__meta">
                       <span className={`mini-r r-${c.rarity.toLowerCase()}`}>{c.rarity}</span>
                       <strong>{c.name}</strong>
@@ -598,7 +592,7 @@ export const ArchiveArena: React.FC<ArchiveArenaProps> = ({
                         u.hitFlash ? "is-hit" : ""
                       }`}
                     >
-                      <img src={u.card.image} alt={u.card.name} />
+                      <img src={cardArt(u.card.cardId, true)} alt={u.card.name} />
                       <div className="arena-unit-body">
                         <div className="arena-unit-top">
                           <strong>{u.card.name}</strong>
@@ -755,7 +749,7 @@ export const ArchiveArena: React.FC<ArchiveArenaProps> = ({
                         u.hitFlash ? "is-hit" : ""
                       }`}
                     >
-                      <img src={u.card.image} alt={u.card.name} />
+                      <img src={cardArt(u.card.cardId, true)} alt={u.card.name} />
                       <div className="arena-unit-body">
                         <div className="arena-unit-top">
                           <strong>{u.card.name}</strong>
@@ -798,3 +792,5 @@ export const ArchiveArena: React.FC<ArchiveArenaProps> = ({
     </main>
   );
 };
+
+export default ArchiveArena;

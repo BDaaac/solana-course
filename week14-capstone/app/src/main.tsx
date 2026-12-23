@@ -6,6 +6,7 @@ import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
 import { SolflareWalletAdapter } from "@solana/wallet-adapter-solflare";
 import "@solana/wallet-adapter-react-ui/styles.css";
 import "./style.css";
+import "./summon.css";
 import { RPC_ENDPOINT } from "./config";
 import { App } from "./App";
 

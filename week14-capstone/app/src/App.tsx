@@ -1,15 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
-import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { BaseWalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import {
-  Sparkles,
-  BookOpen,
-  ScrollText,
   ExternalLink,
-  ShieldCheck,
   Coins,
-  PlusCircle,
   ThumbsUp,
   RotateCcw,
   CheckCircle2,
@@ -17,15 +12,10 @@ import {
   PauseCircle,
   PlayCircle,
   Wallet,
-  Eye,
   Flame,
   Info,
   Ticket,
   Gift,
-  Trophy,
-  Zap,
-  Award,
-  Swords,
 } from "lucide-react";
 import catalogRaw from "./data/catalog.json";
 import type { CatalogData, CharacterCard, NovelInfo } from "./data/types";
@@ -67,14 +57,30 @@ import {
 } from "./archiveClient";
 import { HoloCard } from "./components/HoloCard";
 import { DossierModal } from "./components/DossierModal";
-import { ArchiveArena } from "./components/ArchiveArena";
-import {
-  GachaRevealModal,
-  type ExtractionItem,
-  type PullResultPayload,
-} from "./components/GachaRevealModal";
+import { MusicControl } from "./components/MusicControl";
+import { PullHistory } from "./components/PullHistory";
+import type { ExtractionItem, PullResultPayload } from "./components/GachaRevealModal";
+import { cardArt } from "./art";
+import { setMotion, useMotion } from "./motion";
+import { recordPull } from "./pullHistory";
+
+// Тяжёлое 3D и арена грузятся отдельно, чтобы страница открывалась сразу.
+const loadReveal = () => import("./components/GachaRevealModal");
+const GachaRevealModal = lazy(loadReveal);
+const ArchiveShelf3D = lazy(() => import("./components/ArchiveShelf3D"));
+const ArchiveArena = lazy(() => import("./components/ArchiveArena"));
 
 const CATALOG = catalogRaw as CatalogData;
+
+const WALLET_LABELS = {
+  "change-wallet": "Сменить кошелёк",
+  connecting: "Подключаем…",
+  "copy-address": "Скопировать адрес",
+  copied: "Скопировано",
+  disconnect: "Отключить",
+  "has-wallet": "Подключить",
+  "no-wallet": "Подключить кошелёк",
+} as const;
 
 type TabId = "gacha" | "collection" | "arena" | "proposals" | "hall";
 
@@ -164,6 +170,8 @@ export const App: React.FC = () => {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [banner, setBanner] = useState<TxBanner | null>(null);
   const [pullResult, setPullResult] = useState<PullResultPayload | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const motion = useMotion();
   const [dossierCard, setDossierCard] = useState<CharacterCard | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
@@ -282,6 +290,21 @@ export const App: React.FC = () => {
     };
   };
 
+  const remember = (p: PullResultPayload) => {
+    if (!wallet || !p.signature) return;
+    recordPull({
+      at: Date.now(),
+      owner: wallet.publicKey.toBase58(),
+      novelId: p.novel.id,
+      signature: p.signature,
+      items: p.items.map((i) => ({
+        cardId: i.card?.cardId ?? null,
+        rarity: i.rarity,
+        isDuplicate: i.isDuplicate,
+      })),
+    });
+  };
+
   const handleDaily = async () => {
     if (!wallet) {
       setBanner({ kind: "info", text: "Подключите Phantom / Solflare (Devnet), чтобы забрать бонус." });
@@ -323,6 +346,7 @@ export const App: React.FC = () => {
       );
       const payload = buildPayloadFromProfile(nextProfile, signature);
       setPullResult(payload);
+      remember(payload);
 
       const first = payload.items[0];
       setBanner({
@@ -356,6 +380,7 @@ export const App: React.FC = () => {
       );
       const payload = buildPayloadFromProfile(nextProfile, signature);
       setPullResult(payload);
+      remember(payload);
       const ssrCount = payload.items.filter((i) => i.rarity === "SSR").length;
       const missCount = payload.items.filter((i) => i.rarity === "MISS").length;
       setBanner({
@@ -371,14 +396,24 @@ export const App: React.FC = () => {
     }
   };
 
-  const handlePreviewAnimation = () => {
-    const previewCard =
-      selectedNovelCards.find((c) => c.rarity === "SSR") ?? selectedNovelCards[0];
+  /** Проба без кошелька: шансы те же, что в программе, но ничего не сохраняется. */
+  const handlePreview = (count: 1 | 5) => {
+    const pick = (rarity: "R" | "SR" | "SSR"): ExtractionItem => {
+      const pool = selectedNovelCards.filter((c) => c.rarity === rarity);
+      return { card: pool[Math.floor(Math.random() * pool.length)], rarity, isDuplicate: false };
+    };
+    const roll = (): ExtractionItem => {
+      const r = Math.random() * 100;
+      if (r < 20) return { card: null, rarity: "MISS", isDuplicate: false };
+      return pick(r < 72 ? "R" : r < 90 ? "SR" : "SSR");
+    };
+    const items = count === 1 ? [pick("SSR")] : Array.from({ length: 5 }, roll);
+    if (!items.some((i) => i.rarity === "SSR")) items[4] = pick("SSR");
     setPullResult({
-      items: [{ card: previewCard, rarity: "SSR", isDuplicate: false }],
+      items,
       novel: selectedNovel,
-      totalShardsEarned: 10,
-      pityAfter: 0,
+      totalShardsEarned: 0,
+      pityAfter: pityCounter,
       missStreakAfter: missStreak,
       freeTicketsAfter: freeTickets,
       isPreview: true,
@@ -403,6 +438,7 @@ export const App: React.FC = () => {
         missStreakAfter: missStreak,
         freeTicketsAfter: freeTickets,
         signature: sig,
+        isCraft: true,
       });
       setBanner({
         kind: "success",
@@ -620,24 +656,54 @@ export const App: React.FC = () => {
     unlockedBitmap,
   ]);
 
+  // Стабильная ссылка: иначе каждая карта сетки перерисовывалась бы вместе со страницей.
+  const craftRef = useRef(handleCraft);
+  craftRef.current = handleCraft;
+  const craft = useCallback((c: CharacterCard) => void craftRef.current(c), []);
+
+  // Сцену извлечения подгружаем заранее, когда браузер свободен.
+  useEffect(() => {
+    const id = window.setTimeout(() => void loadReveal(), 2500);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const shelfHeroes = useCallback(
+    (id: number) =>
+      CATALOG.cards
+        .filter((c) => c.novelId === id && c.rarity === "SSR")
+        .map((c) => cardArt(c.cardId, true)),
+    []
+  );
+
+  const pullAgain = () => {
+    const r = pullResult;
+    setPullResult(null);
+    if (!r || r.isCraft) return;
+    if (r.isPreview) handlePreview(r.items.length === 5 ? 5 : 1);
+    else if (r.items.length === 5) void handlePullFive();
+    else void handlePull(false);
+  };
+
+  const selectNovel = useCallback((id: number) => {
+    setSelectedNovelId(id);
+    setBannerRarityFilter("ALL");
+  }, []);
+
   const pullPriceSol = archive?.pullPriceSol ?? 0.02;
   const pullFivePriceSol = archive?.pullFivePriceSol ?? 0.09;
+
+  // Весь сайт печатается краской выбранной новеллы.
+  useEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty("--ink", selectedNovel.accent);
+    root.setProperty("--stock", selectedNovel.bg);
+  }, [selectedNovel]);
 
   return (
     <div className="app-shell">
       {/* ─── Header ─── */}
       <header className="topbar">
-        <div className="topbar-left">
-          <div className="brand-mark">
-            <Sparkles size={18} />
-          </div>
-          <div>
-            <div className="brand-title">Архив Новелл · Web3</div>
-            <div className="brand-sub">
-              Solana Devnet · Зеркало Извлечений, Картотека и DAO
-            </div>
-          </div>
-        </div>
+        <div className="brand-title">Архив новелл</div>
 
         <nav className="main-tabs">
           <button
@@ -645,51 +711,40 @@ export const App: React.FC = () => {
             className={`tab-btn ${tab === "gacha" ? "active" : ""}`}
             onClick={() => setTab("gacha")}
           >
-            <Sparkles size={15} />
-            <span>Новеллы и Гача</span>
+            <span>Гача</span>
           </button>
           <button
             type="button"
             className={`tab-btn ${tab === "collection" ? "active" : ""}`}
             onClick={() => setTab("collection")}
           >
-            <BookOpen size={15} />
-            <span>Картотека ({unlockedCount}/{CATALOG.cards.length})</span>
+            <span>
+              Картотека <small>{unlockedCount}/{CATALOG.cards.length}</small>
+            </span>
           </button>
           <button
             type="button"
             className={`tab-btn ${tab === "arena" ? "active" : ""}`}
             onClick={() => setTab("arena")}
           >
-            <Swords size={15} />
-            <span>Арена 3×3</span>
+            <span>Арена</span>
           </button>
           <button
             type="button"
             className={`tab-btn ${tab === "proposals" ? "active" : ""}`}
             onClick={() => setTab("proposals")}
           >
-            <ScrollText size={15} />
-            <span>Предложить новеллу ({proposals.length})</span>
+            <span>
+              Заявки <small>{proposals.length}</small>
+            </span>
           </button>
           <button
             type="button"
             className={`tab-btn ${tab === "hall" ? "active" : ""}`}
             onClick={() => setTab("hall")}
           >
-            <Trophy size={15} />
-            <span>Зал Славы</span>
+            <span>Зал славы</span>
           </button>
-          <a
-            href={ARCHIVE_SITE_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="tab-btn archive-ext-link"
-            title="Перейти на основной сайт-музей «Архив Новелл»"
-          >
-            <ExternalLink size={14} />
-            <span>Сайт Архива</span>
-          </a>
         </nav>
 
         <div className="topbar-right">
@@ -723,7 +778,8 @@ export const App: React.FC = () => {
               </span>
             </div>
           )}
-          <WalletMultiButton />
+          <MusicControl themeId={selectedNovel.id} ducked={pullResult !== null} />
+          <BaseWalletMultiButton labels={WALLET_LABELS} />
         </div>
       </header>
 
@@ -749,42 +805,123 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* ─── Global On-Chain Metrics Strip ─── */}
-      <section className="metrics-strip">
-        <div className="metric-item">
-          <span className="metric-label">Всего извлечений</span>
-          <strong>{loading ? "…" : archive?.totalPulls ?? 0}</strong>
-        </div>
-        <div className="metric-item">
-          <span className="metric-label">Скрафчено за SHARD</span>
-          <strong>{loading ? "…" : archive?.totalCrafts ?? 0}</strong>
-        </div>
-        <div className="metric-item">
-          <span className="metric-label">В казне PDA</span>
-          <strong>{loading ? "…" : `${(archive?.treasurySol ?? 0).toFixed(3)} SOL`}</strong>
-        </div>
-        <div className="metric-item">
-          <span className="metric-label">Гарант SSR</span>
-          <strong>{pityCounter} / 5</strong>
-        </div>
-        <div className="metric-item">
-          <span className="metric-label">До билета (промахи)</span>
-          <strong>{missStreak} / 3</strong>
-        </div>
-        <div className="metric-item links">
-          <a href={explorerAddr(PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer">
-            Программа {shortKey(PROGRAM_ID.toBase58())} <ExternalLink size={11} />
-          </a>
-          <a href="https://faucet.solana.com/" target="_blank" rel="noreferrer">
-            Devnet Faucet <ExternalLink size={11} />
-          </a>
-        </div>
-      </section>
-
       {/* ───────────────────────────── TAB 1: GACHA ───────────────────────────── */}
       {tab === "gacha" && (
-        <main className="page-container">
-          <div className="novel-selector-strip">
+        <main>
+          <section className="hero">
+            <div
+              key={selectedNovel.id}
+              className="hero__scene"
+              style={{ backgroundImage: `url(${selectedNovel.scene})` }}
+            />
+            <Suspense fallback={<div className="shelf" />}>
+            <ArchiveShelf3D
+              novels={CATALOG.novels}
+              selectedId={selectedNovel.id}
+              busy={busyAction?.startsWith("pull") ?? false}
+              paused={pullResult !== null}
+              onSelect={selectNovel}
+              heroes={shelfHeroes}
+            />
+            </Suspense>
+
+            <div className="hero__text">
+              <div key={selectedNovel.id} className="hero__intro">
+                <p className="hero__genre">
+                  {selectedNovel.genre}, {selectedNovel.chapters} глав
+                </p>
+                <h1 className={selectedNovel.title.length > 20 ? "is-long" : undefined}>
+                  {selectedNovel.title}
+                </h1>
+                <p className="hero__blurb">{selectedNovel.blurb}</p>
+              </div>
+
+              <div className="summon-actions">
+                <button
+                  type="button"
+                  className="btn-summon"
+                  disabled={busyAction !== null || Boolean(archive?.paused)}
+                  onClick={() => handlePull(false)}
+                >
+                  <span>{busyAction === "pull" ? "Раскрываем том…" : "Извлечь героя"}</span>
+                  <small>{pullPriceSol} SOL</small>
+                </button>
+                <button
+                  type="button"
+                  className="btn-summon-five"
+                  disabled={busyAction !== null || Boolean(archive?.paused)}
+                  onClick={handlePullFive}
+                  title="Пять извлечений одной транзакцией: скидка 10% и гарантированный SSR"
+                >
+                  <span>{busyAction === "pull-five" ? "Раскрываем том…" : "Пять, один точно SSR"}</span>
+                  <small>{pullFivePriceSol} SOL</small>
+                </button>
+                {freeTickets > 0 && (
+                  <button
+                    type="button"
+                    className="btn-ticket"
+                    disabled={busyAction !== null || Boolean(archive?.paused)}
+                    onClick={() => handlePull(true)}
+                  >
+                    <span>{busyAction === "pull-ticket" ? "Раскрываем том…" : "По билету"}</span>
+                    <small>осталось {freeTickets}</small>
+                  </button>
+                )}
+              </div>
+
+              <div className="hero__links">
+                <button type="button" onClick={() => handlePreview(5)}>
+                  Попробовать пять бесплатно
+                </button>
+                <button type="button" onClick={() => handlePreview(1)}>
+                  Показать SSR
+                </button>
+                <button type="button" onClick={() => setHistoryOpen(true)}>
+                  История
+                </button>
+                <a
+                  href={getNovelArchiveUrl(selectedNovel.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Страница тома в архиве
+                </a>
+              </div>
+
+              <div className="odds">
+                <div className="odds__pity">
+                  <span>
+                    {pityCounter >= 4
+                      ? "Следующее извлечение точно SSR"
+                      : `Гарант SSR: ${pityCounter} из 5`}
+                  </span>
+                  <div className="pity-segments" aria-hidden="true">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <i key={i} className={i < pityCounter ? "filled" : ""} />
+                    ))}
+                  </div>
+                </div>
+                <p>
+                  SSR 10%, SR 18%, R 52%. В остальных 20% вместо героя +15 SHARD, а три промаха
+                  подряд дают билет ({missStreak} из 3).
+                </p>
+              </div>
+
+              {motion === "calm" && (
+                <button type="button" className="motion-hint" onClick={() => setMotion("full")}>
+                  Анимации приглушены настройкой системы. Включить все эффекты
+                </button>
+              )}
+
+              {!wallet && (
+                <p className="wallet-hint">
+                  Нужен Phantom или Solflare в режиме devnet. За первый вход: 25 SHARD и билет.
+                </p>
+              )}
+            </div>
+          </section>
+
+          <nav className="volumes" aria-label="Выбор новеллы">
             {CATALOG.novels.map((novel) => {
               const novelCards = CATALOG.cards.filter((c) => c.novelId === novel.id);
               const novelUnlocked = novelCards.filter((c) =>
@@ -794,177 +931,24 @@ export const App: React.FC = () => {
                 <button
                   key={novel.id}
                   type="button"
-                  className={`novel-pill ${novel.id === selectedNovel.id ? "is-selected" : ""}`}
-                  style={{ ["--novel-accent" as string]: novel.accent }}
-                  onClick={() => {
-                    setSelectedNovelId(novel.id);
-                    setBannerRarityFilter("ALL");
-                  }}
+                  aria-current={novel.id === selectedNovel.id}
+                  onClick={() => selectNovel(novel.id)}
                 >
-                  <img src={novel.cover} alt={novel.title} className="novel-pill__thumb" />
-                  <div className="novel-pill__meta">
-                    <span className="novel-pill__title">{novel.title}</span>
-                    <span className="novel-pill__progress">
-                      {novelUnlocked}/{novelCards.length} героев
-                    </span>
-                  </div>
+                  <span>{novel.title}</span>
+                  <small>
+                    {novelUnlocked}/{novelCards.length}
+                  </small>
                 </button>
               );
             })}
-          </div>
-
-          {/* Selected Novel Hero Banner */}
-          <section
-            className="banner-stage"
-            style={{
-              ["--novel-accent" as string]: selectedNovel.accent,
-              ["--novel-bg" as string]: selectedNovel.bg,
-            }}
-          >
-            <div
-              className="banner-stage__backdrop"
-              style={{ backgroundImage: `url(${selectedNovel.scene})` }}
-            />
-            <div className="banner-stage__scrim" />
-
-            <div className="banner-stage__content">
-              <div className="banner-info-col">
-                <div className="banner-kicker">
-                  <span>{selectedNovel.genre}</span>
-                  <span>·</span>
-                  <span>{selectedNovel.chapters} глав</span>
-                  <span>·</span>
-                  <span>LIMBUS EXTRACTION ENGINE</span>
-                </div>
-                <h1 className="banner-title">{selectedNovel.title}</h1>
-                <p className="banner-subtitle">{selectedNovel.subtitle}</p>
-                <p className="banner-blurb">{selectedNovel.blurb}</p>
-
-                {/* On-Chain Pity & Ticket Meter */}
-                <div className="pity-box">
-                  <div className="pity-box__head">
-                    <span>
-                      <ShieldCheck size={14} style={{ display: "inline", marginRight: 5 }} />
-                      On-chain гарант SSR (Pity) · Билет за 3 промаха ({missStreak}/3)
-                    </span>
-                    <strong>
-                      {pityCounter >= 4
-                        ? "СЛЕДУЮЩЕЕ ИЗВЛЕЧЕНИЕ — 100% SSR!"
-                        : `${pityCounter} / 5`}
-                    </strong>
-                  </div>
-                  <div className="pity-segments">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                      <div
-                        key={i}
-                        className={`pity-seg ${i < pityCounter ? "filled" : ""} ${
-                          i === 4 ? "ssr-slot" : ""
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <div className="pity-rates">
-                    Шансы on-chain: <b>20% Пустой осколок (+15 SHARD)</b> · <b>52% R</b> ·{" "}
-                    <b>18% SR</b> · <b>10% SSR</b> · <b>×5 = гарант SSR + скидка 10%</b>
-                  </div>
-                </div>
-
-                {/* Summon Controls */}
-                <div className="summon-actions">
-                  <button
-                    type="button"
-                    className="btn-summon"
-                    disabled={busyAction !== null || Boolean(archive?.paused)}
-                    onClick={() => handlePull(false)}
-                  >
-                    <Sparkles size={18} />
-                    <span>
-                      {busyAction === "pull"
-                        ? "Синхронизация Зеркала…"
-                        : `Извлечь ×1 · ${pullPriceSol} SOL`}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn-summon-five"
-                    disabled={busyAction !== null || Boolean(archive?.paused)}
-                    onClick={handlePullFive}
-                    title="5 извлечений за 1 транзакцию со скидкой 10% и 100% гарантом SSR!"
-                  >
-                    <Zap size={17} />
-                    <span>
-                      {busyAction === "pull-five"
-                        ? "Разлом ×5…"
-                        : `Извлечь ×5 · ${pullFivePriceSol} SOL`}
-                    </span>
-                  </button>
-
-                  {freeTickets > 0 && (
-                    <button
-                      type="button"
-                      className="btn-ticket"
-                      disabled={busyAction !== null || Boolean(archive?.paused)}
-                      onClick={() => handlePull(true)}
-                    >
-                      <Ticket size={16} />
-                      <span>
-                        {busyAction === "pull-ticket"
-                          ? "Извлечение…"
-                          : `За билет · 0 SOL (×${freeTickets})`}
-                      </span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    className="btn-preview"
-                    onClick={handlePreviewAnimation}
-                    title="Посмотреть Limbus-анимацию с Fake-Out разломом SSR без транзакции"
-                  >
-                    <Eye size={16} />
-                    <span>Превью Limbus</span>
-                  </button>
-
-                  <a
-                    href={getNovelArchiveUrl(selectedNovel.id)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-preview archive-btn-link"
-                    title={`Открыть страницу «${selectedNovel.title}» на основном сайте Архива`}
-                  >
-                    <BookOpen size={15} />
-                    <span>В Архив тома</span>
-                    <ExternalLink size={13} />
-                  </a>
-                </div>
-                {!wallet && (
-                  <p className="wallet-hint">
-                    Подключите Phantom / Solflare в режиме <b>Devnet</b> — за первый ежедневный
-                    бонус сразу получите <b>+25 SHARD и 1 Бесплатный Билет</b>!
-                  </p>
-                )}
-              </div>
-
-              <div className="banner-cover-col">
-                <div className="banner-cover-frame">
-                  <img src={selectedNovel.cover} alt={selectedNovel.title} />
-                </div>
-              </div>
-            </div>
-          </section>
+          </nav>
 
           {/* All characters in this novel */}
-          <section className="section-block">
+          <section className="page-container">
             <div className="section-head section-head-row">
               <div>
-                <h3>
-                  Герои баннера «{selectedNovel.title}» ({selectedNovelCards.length})
-                </h3>
-                <p>
-                  Выбитые карточки открывают полное каноническое досье. Закрытые можно скрафтить за
-                  SPL-токены SHARD.
-                </p>
+                <h2>Герои тома</h2>
+                <p>Извлечённый герой открывает досье. Любого можно скрафтить за SHARD.</p>
               </div>
               <div className="filter-group">
                 {(["ALL", "SSR", "SR", "R"] as const).map((r) => {
@@ -985,7 +969,7 @@ export const App: React.FC = () => {
                 })}
               </div>
             </div>
-            <div className="cards-grid four-col">
+            <div className="cards-grid">
               {displayedBannerCards.map((card) => {
                 const owned = isCardUnlocked(unlockedBitmap, card.cardId);
                 return (
@@ -994,8 +978,8 @@ export const App: React.FC = () => {
                     card={card}
                     novel={selectedNovel}
                     unlocked={owned}
-                    onOpenDossier={(c) => setDossierCard(c)}
-                    onCraft={handleCraft}
+                    onOpenDossier={setDossierCard}
+                    onCraft={craft}
                     canCraft={Boolean(wallet) && shardBalance >= card.craftCost && !archive?.paused}
                     busy={busyAction !== null}
                   />
@@ -1009,6 +993,7 @@ export const App: React.FC = () => {
       {/* ───────────────────────────── TAB 2: COLLECTION & CRAFT ───────────────────────────── */}
       {tab === "collection" && (
         <main className="page-container">
+          <h1 className="page-title">Картотека</h1>
           <div className="collection-toolbar">
             <div className="filter-group">
               <button
@@ -1071,18 +1056,17 @@ export const App: React.FC = () => {
           </div>
 
           <div className="craft-info-bar">
-            <Flame size={16} />
+            <strong>{shardBalance} SHARD</strong>
             <span>
-              Ваш баланс Осколков Архива: <strong>{shardBalance} SHARD</strong> (SPL-токен{" "}
+              Сожгите{" "}
               <a href={explorerAddr(SHARD_MINT_PDA.toBase58())} target="_blank" rel="noreferrer">
-                {shortKey(SHARD_MINT_PDA.toBase58())}
+                осколки
               </a>
-              ). Сжигайте SHARD (CPI <code>burn</code>), чтобы гарантированно открыть любую из{" "}
-              <strong>{CATALOG.cards.length}</strong> карточек. Показано: {filteredCards.length}.
+              , чтобы открыть любую карточку без гачи. Показано: {filteredCards.length}.
             </span>
           </div>
 
-          <div className="cards-grid four-col">
+          <div className="cards-grid">
             {filteredCards.map((card) => {
               const novel = novelById.get(card.novelId) ?? CATALOG.novels[0];
               const owned = isCardUnlocked(unlockedBitmap, card.cardId);
@@ -1092,8 +1076,8 @@ export const App: React.FC = () => {
                   card={card}
                   novel={novel}
                   unlocked={owned}
-                  onOpenDossier={(c) => setDossierCard(c)}
-                  onCraft={handleCraft}
+                  onOpenDossier={setDossierCard}
+                  onCraft={craft}
                   canCraft={Boolean(wallet) && shardBalance >= card.craftCost && !archive?.paused}
                   busy={busyAction !== null}
                 />
@@ -1105,6 +1089,7 @@ export const App: React.FC = () => {
 
       {/* ───────────────────────────── TAB: ARCHIVE ARENA 3x3 ───────────────────────────── */}
       {tab === "arena" && (
+        <Suspense fallback={<main className="page-container">Открываем арену…</main>}>
         <ArchiveArena
           cards={CATALOG.cards}
           novels={CATALOG.novels}
@@ -1114,6 +1099,7 @@ export const App: React.FC = () => {
           busy={busyAction !== null}
           onClaimReward={handleClaimArenaReward}
         />
+        </Suspense>
       )}
 
       {/* ───────────────────────────── TAB 3: PROPOSE NOVEL & DAO ───────────────────────────── */}
@@ -1121,7 +1107,6 @@ export const App: React.FC = () => {
         <main className="page-container proposals-layout">
           <section className="propose-card">
             <div className="propose-card__head">
-              <PlusCircle size={20} />
               <div>
                 <h3>Предложить свою новеллу в Архив</h3>
                 <p>
@@ -1244,7 +1229,7 @@ export const App: React.FC = () => {
           <section className="proposals-feed">
             <div className="section-head">
               <div>
-                <h3>Предложенные новеллы · On-Chain Голосование</h3>
+                <h3>Заявки читателей</h3>
                 <p>1 кошелёк = 1 голос (PDA VoteReceipt). За каждый голос начисляется +10 SHARD.</p>
               </div>
             </div>
@@ -1353,17 +1338,13 @@ export const App: React.FC = () => {
           <section className="hall-panel">
             <div className="section-head">
               <h3>
-                <Gift size={18} style={{ display: "inline", marginRight: 8 }} />
-                Плюшки и Ежедневный Бонус
+                Бонусы
               </h3>
-              <p>On-chain механики удержания, хранящиеся в вашем CollectorProfile PDA.</p>
+              <p>Билеты, серия и звания записаны в вашем профиле в блокчейне.</p>
             </div>
 
             <div className="perks-cards-grid">
               <div className="perk-box">
-                <div className="perk-box__icon gold">
-                  <Gift size={22} />
-                </div>
                 <h4>Ежедневный чекин</h4>
                 <p>
                   Раз в 24 часа забирайте <strong>+25 SHARD</strong> (+5 за каждый день серии). За
@@ -1375,16 +1356,15 @@ export const App: React.FC = () => {
                   disabled={!canClaimDaily || busyAction !== null}
                   onClick={handleDaily}
                 >
-                  {canClaimDaily
-                    ? "Забрать бонус дня (0 SOL)"
-                    : `Серия: ${dailyStreak} дн. · Ждите 24ч`}
+                  {!wallet
+                    ? "Сначала подключите кошелёк"
+                    : canClaimDaily
+                    ? "Забрать бонус дня"
+                    : `Серия ${dailyStreak} дн., следующий через 24 ч`}
                 </button>
               </div>
 
               <div className="perk-box">
-                <div className="perk-box__icon crimson">
-                  <Ticket size={22} />
-                </div>
                 <h4>Защита от неудач (Билеты)</h4>
                 <p>
                   Каждые <strong>3 пустых осколка</strong> (промаха) автоматически дарят{" "}
@@ -1397,9 +1377,6 @@ export const App: React.FC = () => {
               </div>
 
               <div className="perk-box">
-                <div className="perk-box__icon violet">
-                  <Award size={22} />
-                </div>
                 <h4>Звания коллекционера</h4>
                 <div className="milestones-list">
                   {MILESTONES.map((m) => {
@@ -1418,8 +1395,8 @@ export const App: React.FC = () => {
             </div>
 
             {/* Per-novel progress bars */}
-            <div className="section-head" style={{ marginTop: 26 }}>
-              <h3>Прогресс по 8 вселенным</h3>
+            <div className="section-head is-second">
+              <h3>Собрано по томам</h3>
             </div>
             <div className="novel-progress-grid">
               {CATALOG.novels.map((n) => {
@@ -1449,10 +1426,9 @@ export const App: React.FC = () => {
           <section className="hall-panel">
             <div className="section-head">
               <h3>
-                <Trophy size={18} style={{ display: "inline", marginRight: 8 }} />
-                On-Chain Рейтинг Коллекционеров
+                Рейтинг коллекционеров
               </h3>
-              <p>Реальные PDA-профили из Solana Devnet, отсортированные по числу открытых героев.</p>
+              <p>Кошельки Solana Devnet по числу открытых героев.</p>
             </div>
 
             {leaderboard.length === 0 ? (
@@ -1476,7 +1452,7 @@ export const App: React.FC = () => {
                         <strong>{row.unlockedCount}</strong>/{CATALOG.cards.length} карт
                       </span>
                       <span className="lb-stat">{row.totalPulls} извл.</span>
-                      <span className="lb-stat">🔥 {row.dailyStreak}д</span>
+                      <span className="lb-stat">серия {row.dailyStreak} дн.</span>
                     </div>
                   );
                 })}
@@ -1486,16 +1462,63 @@ export const App: React.FC = () => {
         </main>
       )}
 
+      <footer className="colophon">
+        <p>
+          <strong>{loading ? "…" : archive?.totalPulls ?? 0}</strong> извлечений
+        </p>
+        <p>
+          <strong>{loading ? "…" : archive?.totalCrafts ?? 0}</strong> скрафчено за SHARD
+        </p>
+        <p>
+          <strong>{loading ? "…" : (archive?.treasurySol ?? 0).toFixed(3)}</strong> SOL в казне
+        </p>
+        <nav aria-label="Ссылки">
+          <button type="button" onClick={() => setMotion(motion === "calm" ? "full" : "calm")}>
+            Эффекты: {motion === "calm" ? "спокойные" : "полные"}
+          </button>
+          <a href={ARCHIVE_SITE_URL} target="_blank" rel="noreferrer">
+            Сайт архива
+          </a>
+          <a href={explorerAddr(PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer">
+            Программа {shortKey(PROGRAM_ID.toBase58())}
+          </a>
+          <a href="https://faucet.solana.com/" target="_blank" rel="noreferrer">
+            Тестовые SOL
+          </a>
+        </nav>
+      </footer>
+
       {/* ─── Modals ─── */}
-      <GachaRevealModal
-        result={pullResult}
-        onClose={() => setPullResult(null)}
-        onOpenDossier={(c) => setDossierCard(c)}
-        onPullAgain={() => handlePull(false)}
-        pullPriceSol={pullPriceSol}
-        soundEnabled={soundEnabled}
-        onToggleSound={() => setSoundEnabled((s) => !s)}
-      />
+      {pullResult && (
+        <Suspense fallback={<div className="summon" />}>
+          <GachaRevealModal
+            result={pullResult}
+            onClose={() => setPullResult(null)}
+            onOpenDossier={setDossierCard}
+            onPullAgain={pullAgain}
+            againLabel={
+              pullResult.isCraft
+                ? "Готово"
+                : pullResult.isPreview
+                ? "Ещё проба"
+                : pullResult.items.length === 5
+                ? `Ещё пять за ${pullFivePriceSol} SOL`
+                : `Ещё раз за ${pullPriceSol} SOL`
+            }
+            soundEnabled={soundEnabled}
+            onToggleSound={() => setSoundEnabled((v) => !v)}
+          />
+        </Suspense>
+      )}
+
+      {historyOpen && (
+        <PullHistory
+          owner={wallet?.publicKey.toBase58() ?? null}
+          cardById={cardById}
+          novelById={novelById}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
 
       <DossierModal
         card={dossierCard}

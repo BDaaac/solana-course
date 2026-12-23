@@ -1,0 +1,710 @@
+/* Извлечение: печать, раскрытие тома, раздача карт, явление героя. */
+html.is-locked {
+  overflow: hidden;
+}
+
+.summon {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #08060a;
+  color: #f6f1e7;
+  user-select: none;
+}
+
+.summon__stage,
+.summon__stage canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.summon__top {
+  position: absolute;
+  top: 18px;
+  right: clamp(12px, 2vw, 28px);
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+}
+
+.summon__top button {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.summon__top button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.summon__skip {
+  padding: 0 14px;
+}
+
+.summon__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-size: 0.94rem;
+}
+
+.summon__links > * {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: #ddd5c8;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.summon__links > :hover {
+  color: #fff;
+}
+
+/* В сцене кнопки окрашены светом редкости, а не краской тома. */
+.summon .btn-summon {
+  border-color: var(--tier);
+  background: var(--tier);
+  color: #120d0a;
+}
+
+.summon .btn-summon:hover {
+  background: color-mix(in oklab, var(--tier) 75%, #fff);
+}
+
+.summon .btn-summon-five {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(10, 7, 10, 0.55);
+  color: #f6f1e7;
+}
+
+/* ── Печать ── */
+.seal {
+  position: absolute;
+  inset: auto 0 clamp(28px, 7svh, 72px);
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  animation: rise 0.8s var(--out) 0.3s backwards;
+}
+
+.seal p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  font-weight: 800;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.seal__btn {
+  --charge: 0;
+  position: relative;
+  overflow: hidden;
+  min-width: min(400px, 86vw);
+  min-height: 64px;
+  padding: 0 28px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  background: rgba(8, 6, 10, 0.78);
+  color: #f6f1e7;
+  font-size: 1.06rem;
+  font-weight: 600;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.seal__btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(var(--charge));
+  transform-origin: left;
+}
+
+.seal__btn span {
+  position: relative;
+  text-shadow: 0 1px 6px rgba(8, 6, 10, 0.9);
+}
+
+/* ── Раздача ── */
+.deal {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(20px, 5svh, 48px);
+  padding: 72px 16px 24px;
+  overflow-y: auto;
+}
+
+.deal__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(8px, 1.3vw, 22px);
+}
+
+.deal__card {
+  position: relative;
+  width: clamp(104px, min(16.4vw, 38svh), 270px);
+  aspect-ratio: 5 / 8;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  animation: deal-in 0.75s var(--out) backwards;
+  transition: transform 0.35s var(--out);
+}
+
+@keyframes deal-in {
+  from { opacity: 0; transform: translateY(46vh) rotate(9deg) scale(0.6); }
+}
+
+.deal__card:hover {
+  transform: translateY(-10px);
+}
+
+.deal__inner {
+  position: absolute;
+  inset: 0;
+  transform: perspective(1200px);
+  transform-style: preserve-3d;
+  transition: transform 0.75s var(--out);
+}
+
+.deal__card.is-flipped .deal__inner {
+  transform: perspective(1200px) rotateY(180deg);
+}
+
+.deal__back,
+.deal__front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 2px solid var(--tier);
+  border-radius: 5px;
+  backface-visibility: hidden;
+  background: #100c10 center / cover;
+}
+
+/* Рубашка намекает на редкость цветом кромки и свечением. */
+.deal__card.tier-sr { filter: drop-shadow(0 0 14px color-mix(in oklab, var(--tier) 60%, transparent)); }
+.deal__card.tier-ssr { filter: drop-shadow(0 0 26px var(--tier)); }
+
+.deal__back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 7, 10, 0.62);
+}
+
+.deal__back i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.deal__back svg {
+  width: 38%;
+  fill: var(--tier);
+}
+
+.deal__card.tier-ssr .deal__back::after,
+.deal__card.tier-ssr .deal__front::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 246, 214, 0.75) 50%, transparent 58%);
+  animation: sheen 2.4s ease-in-out infinite;
+}
+
+@keyframes sheen {
+  from { transform: translateX(-90%); }
+  55%, to { transform: translateX(90%); }
+}
+
+.deal__front {
+  transform: rotateY(180deg);
+}
+
+.deal__front img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.deal__caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 5px;
+  padding: 48px 12px 12px;
+  background: linear-gradient(transparent, rgba(8, 5, 8, 0.94) 62%);
+  text-align: left;
+}
+
+.deal__caption strong {
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 1.9vw, 1.8rem);
+  font-weight: 800;
+  line-height: 0.92;
+}
+
+.deal__stars {
+  display: flex;
+  gap: 1px;
+}
+
+.deal__stars svg {
+  width: clamp(12px, 1.2vw, 18px);
+  fill: var(--tier);
+}
+
+.deal__front em {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 3px 9px;
+  background: var(--tier);
+  color: #120d0a;
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.deal__miss {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  background: #e2d9c6;
+  color: #3a322a;
+  font-size: 0.9rem;
+}
+
+.deal__miss strong {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 0.95;
+}
+
+.deal__foot {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 12px;
+  min-height: 130px;
+}
+
+.deal__foot p {
+  margin: 0;
+  text-align: center;
+}
+
+/* ── Том промолчал ── */
+.void {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 18px;
+  padding: 24px clamp(20px, 10vw, 180px);
+  animation: rise 0.9s var(--out);
+}
+
+.void h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(3.6rem, 11vw, 10rem);
+  font-weight: 800;
+  line-height: 0.82;
+  text-transform: uppercase;
+}
+
+.void p {
+  max-width: 52ch;
+  margin: 0;
+  font-size: 1.06rem;
+}
+
+/* ── Явление героя ── */
+.splash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden auto;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 96px);
+  padding: 40px clamp(20px, 6vw, 110px);
+  background: #0b080b;
+}
+
+.splash__bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.splash__echo {
+  position: absolute;
+  inset: 0;
+  z-index: -4;
+  background-position: 50% 18%;
+  background-size: cover;
+  filter: grayscale(1) contrast(1.15) brightness(1.35);
+  animation: echo 9s var(--out) backwards;
+}
+
+@keyframes echo {
+  from { transform: scale(1.35); }
+}
+
+.splash__bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: color-mix(in oklab, var(--tier) 88%, #000);
+  mix-blend-mode: multiply;
+}
+
+.splash__bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(60vmax at 27% 50%, color-mix(in oklab, var(--tier) 46%, transparent), transparent), linear-gradient(90deg, transparent, rgba(9, 6, 9, 0.7) 62%);
+}
+
+.splash__rays {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 27%;
+  width: 190vmax;
+  aspect-ratio: 1;
+  margin: -95vmax;
+  background: repeating-conic-gradient(
+    color-mix(in oklab, var(--tier) 60%, transparent) 0deg 1.6deg,
+    transparent 3.4deg 9deg,
+    color-mix(in oklab, var(--tier) 34%, transparent) 10deg 13deg,
+    transparent 14deg 20deg
+  );
+  mask-image: radial-gradient(closest-side, #000 8%, transparent 62%);
+  opacity: 0.95;
+  animation: turn 90s linear infinite, rays-in 1s var(--out) backwards;
+}
+
+.splash.tier-r .splash__rays {
+  opacity: 0.3;
+}
+
+@keyframes turn {
+  to { rotate: 360deg; }
+}
+
+@keyframes rays-in {
+  from { opacity: 0; scale: 0.3; }
+}
+
+.splash__word {
+  position: absolute;
+  z-index: -1;
+  right: -0.04em;
+  top: -0.12em;
+  font-family: var(--font-serif);
+  font-size: min(46vw, 78svh);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  color: var(--tier);
+  opacity: 0.24;
+  animation: word-in 1.4s var(--out) 0.35s backwards;
+}
+
+@keyframes word-in {
+  from { opacity: 0; transform: translateX(22%); }
+}
+
+.splash__figure {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 60svh);
+  filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.6));
+  animation: figure-in 1s var(--out) backwards;
+}
+
+@keyframes figure-in {
+  from { transform: perspective(1200px) rotateY(-75deg) scale(1.5); }
+}
+
+.splash__figure .holo-card.is-large {
+  width: 100%;
+  max-width: none;
+}
+
+.splash__figure .holo-card__art-wrap {
+  outline: 3px solid var(--tier) !important;
+  outline-offset: 0 !important;
+}
+
+.splash__shadow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  pointer-events: none;
+  opacity: 0;
+  animation: unveil 1.05s linear;
+}
+
+@keyframes unveil {
+  0%, 30% { opacity: 1; filter: brightness(0); }
+  48% { opacity: 1; filter: brightness(4) grayscale(1); }
+  100% { opacity: 0; filter: brightness(2) grayscale(0); }
+}
+
+.splash__slash {
+  position: absolute;
+  inset: -30% 0;
+  background: linear-gradient(100deg, transparent 38%, var(--tier) 46%, #fff 50%, var(--tier) 54%, transparent 62%);
+  opacity: 0;
+  pointer-events: none;
+  animation: slash 0.8s cubic-bezier(0.7, 0, 0.2, 1) 0.3s;
+}
+
+@keyframes slash {
+  0% { opacity: 1; transform: translateX(-100%); }
+  100% { opacity: 1; transform: translateX(100%); }
+}
+
+.splash__text {
+  position: relative;
+  min-width: 0;
+  max-width: 620px;
+}
+
+.splash__text > * {
+  animation: rise 0.8s var(--out) 1.05s backwards;
+}
+
+.splash__text > .splash__stars,
+.splash__text > h2 {
+  animation: none;
+}
+
+.splash__stars {
+  display: flex;
+  gap: 5px;
+}
+
+.splash__stars span {
+  width: clamp(28px, 3vw, 44px);
+  animation: star-in 0.55s var(--out) backwards;
+}
+
+.splash__stars svg {
+  display: block;
+  fill: var(--tier);
+}
+
+@keyframes star-in {
+  from { opacity: 0; transform: scale(3.4) rotate(-80deg); }
+}
+
+.splash h2 {
+  overflow: hidden;
+  margin: 12px 0 0;
+  padding-top: 0.2em;
+  font-family: var(--font-serif);
+  font-size: clamp(3.2rem, 7.4vw, 7.6rem);
+  font-weight: 800;
+  line-height: 0.84;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.splash h2 span {
+  display: block;
+  animation: name-in 0.9s var(--out) 0.75s backwards;
+}
+
+@keyframes name-in {
+  from { transform: translateY(130%); }
+}
+
+.splash__title {
+  margin: 14px 0 0;
+  font-size: 1.12rem;
+  color: #e6ddd0;
+}
+
+.splash__note {
+  display: inline-block;
+  margin: 14px 0 0;
+  padding: 3px 11px 4px;
+  background: var(--tier);
+  color: #120d0a;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.splash__note.is-dup {
+  background: #d8cfc0;
+}
+
+.splash blockquote {
+  max-width: 46ch;
+  margin: 24px 0 28px;
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+
+.splash .summon__links {
+  margin-top: 10px;
+}
+
+/* ── История ── */
+.history {
+  width: min(720px, calc(100vw - 24px));
+  max-height: 86svh;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r);
+  background: var(--bg-surface);
+  color: var(--text-main);
+}
+
+.history::backdrop {
+  background: rgba(5, 4, 6, 0.84);
+}
+
+.history__body {
+  position: relative;
+  padding: clamp(20px, 4vw, 36px);
+}
+
+.history h2 {
+  margin: 0 48px 20px 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 6vw, 3.8rem);
+  font-weight: 800;
+  line-height: 0.88;
+  text-transform: uppercase;
+}
+
+.history__stats {
+  display: flex;
+  gap: 3px;
+  margin: 0 0 20px;
+  color: #14100d;
+}
+
+.history__stats div {
+  flex-basis: 64px;
+  padding: 8px 10px;
+}
+
+.history__stats dt {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.history__stats dd {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.history ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.history li img,
+.history__blank {
+  width: 40px;
+  height: 52px;
+  object-fit: cover;
+  object-position: top;
+  background: #d9d0bd;
+}
+
+.history li small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.history li b {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+}
+
+.history li a {
+  font-size: 0.86rem;
+}
+
+@media (max-width: 820px) {
+  .splash {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 18px;
+    padding: 68px 20px 28px;
+  }
+  .splash__figure {
+    width: min(64vw, 37svh);
+  }
+  .splash__rays {
+    left: 50%;
+    top: 30%;
+  }
+  .splash__bg::after {
+    background: linear-gradient(rgba(9, 6, 9, 0.3), rgba(9, 6, 9, 0.92) 58%);
+  }
+  .splash blockquote {
+    margin: 16px 0 18px;
+    font-size: 1rem;
+  }
+}
