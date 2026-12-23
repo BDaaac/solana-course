@@ -7,7 +7,8 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { ExtractionTier, NovelInfo } from "../data/types";
 import { isCalm } from "../motion";
-import { DISPLAY, canvasTexture, createBook, createBookKit } from "../three/book";
+import { DISPLAY, canvasTexture } from "../three/book";
+import { createRitual } from "../three/rituals";
 import { TIER_COLOR, TIER_RANK, openingPlan } from "../three/tiers";
 
 export type StagePhase = "seal" | "opening" | "ambient";
@@ -16,7 +17,7 @@ interface SummonStageProps {
   novel: NovelInfo;
   tiers: ExtractionTier[];
   phase: StagePhase;
-  /** 0..1, насколько заряжена печать. */
+  /** 0..1, насколько выполнен жест, срывающий печать. */
   chargeRef: React.MutableRefObject<number>;
   /** Сцену целиком закрывает герой: кадры не нужны. */
   paused: boolean;
@@ -188,12 +189,11 @@ export const SummonStage: React.FC<SummonStageProps> = ({ novel, tiers, phase, c
     skyMesh.renderOrder = -10;
     scene.add(skyMesh);
 
-    // Том
+    // Предмет, которым срывают печать этого тома
     const world = new THREE.Group();
     scene.add(world);
-    const book = createBook(novel, novel.id, createBookKit(keep), keep, () => disposed);
-    book.prepare();
-    world.add(book.group);
+    const ritual = createRitual(novel, keep);
+    world.add(ritual.group);
     scene.add(new THREE.HemisphereLight(0xfff4e2, 0x241c30, 1.7));
     const key = new THREE.DirectionalLight(0xfff0d8, 2.1);
     key.position.set(-3, 5, 6);
@@ -415,18 +415,18 @@ export const SummonStage: React.FC<SummonStageProps> = ({ novel, tiers, phase, c
       bloom.strength = 0.3 + glowing * 0.22 + s.flash * 0.6;
 
       const jitter = calm ? 0 : charge * (ph === "seal" ? 0.022 : 0) + s.shake;
-      book.group.visible = s.book > 0;
-      book.setOpen(s.open);
-      book.group.position.set(
-        s.open * 0.3 + (Math.random() - 0.5) * jitter,
-        0.35 + Math.sin(time * 1.1) * 0.07 + (Math.random() - 0.5) * jitter,
-        0
-      );
-      book.group.rotation.set(
-        Math.sin(time * 0.7) * 0.04,
-        0.36 + Math.sin(time * 0.5) * 0.12 - charge * 0.2 - s.open * 0.06,
-        Math.sin(time * 0.6) * 0.02
-      );
+      ritual.group.visible = s.book > 0;
+      ritual.group.scale.setScalar(camera.aspect < 0.8 ? 0.84 : 1);
+      if (ritual.group.visible) {
+        ritual.group.position.set(
+          (Math.random() - 0.5) * jitter,
+          0.5 + Math.sin(time * 1.1) * 0.05 + (Math.random() - 0.5) * jitter,
+          0
+        );
+        // Пока печать не тронута, предмет сам показывает, куда его тянуть.
+        const nudge = ph === "seal" && !calm ? Math.max(0, Math.sin(time * 1.9)) ** 6 * 0.07 * (1 - Math.min(1, charge * 8)) : 0;
+        ritual.update(Math.min(1, charge + nudge), s.open / 2.45, time, dt, color);
+      }
       inner.color.copy(color);
       rim.color.copy(color);
       inner.intensity = s.open * 1.5 * (0.4 + s.power);

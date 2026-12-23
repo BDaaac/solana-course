@@ -116,6 +116,75 @@ export function startCharge() {
   };
 }
 
+/** Голос предмета, пока его тянут: v — пройденная часть пути. Порядок — id новелл. */
+const STEPS: ((c: AudioContext, t: number, v: number) => void)[] = [
+  (c, t, v) => noise(c, t, 0.22, 0.12, 900 + v * 900, 3600, 0.06),
+  (c, t, v) => {
+    const f = 92 + v * 26;
+    [1, 1.48, 2.09, 2.74, 3.76].forEach((k, i) => tone(c, "sine", f * k, t, 3.2 - i * 0.5, 0.2 / (i + 1), f * k * 0.985));
+    noise(c, t, 0.9, 0.12, 2600, 500);
+  },
+  (c, t, v) => tone(c, "sawtooth", 310 + v * 260, t, 0.13, 0.045, 420 + v * 420, 0.03),
+  (c, t, v) => {
+    tone(c, "sawtooth", 96 + v * 60, t, 0.5, 0.05, 150 + v * 130, 0.12);
+    tone(c, "square", 610 + v * 130, t + 0.05, 0.36, 0.014, 420, 0.1);
+  },
+  (c, t, v) => {
+    noise(c, t, 0.05, 0.22, 3200, 1800, 0.002);
+    bell(c, 1320 * 2 ** (-v), t, 0.7, 0.045);
+  },
+  (c, t) => {
+    noise(c, t, 0.04, 0.3, 2400, 1200, 0.002);
+    tone(c, "triangle", 190, t, 0.07, 0.16, 120);
+  },
+  (c, t, v) => tone(c, "square", 440 * 2 ** (Math.round(v * 6) / 6), t, 0.09, 0.05),
+  (c, t, v) => {
+    bell(c, v > 0.95 ? 880 : 660, t, 0.6, 0.05);
+    tone(c, "sine", 58, t, 0.4, 0.12);
+  },
+];
+
+/** Последний звук ритуала: пробка, засов, двери лифта. */
+const DONES: ((c: AudioContext, t: number) => void)[] = [
+  (c, t) => [0, 3, 7, 12, 15].forEach((s, i) => bell(c, 587 * 2 ** (s / 12), t + i * 0.06, 1.6, 0.05)),
+  (c, t) => noise(c, t, 1.6, 0.14, 700, 3000, 0.02),
+  (c, t) => {
+    tone(c, "sine", 190, t, 0.14, 0.7, 720, 0.002);
+    noise(c, t, 0.08, 0.5, 1500, 700, 0.002);
+    noise(c, t + 0.06, 1.8, 0.16, 6500, 2600, 0.05);
+  },
+  (c, t) => {
+    tone(c, "sawtooth", 170, t, 0.7, 0.09, 64, 0.02);
+    tone(c, "sine", 74, t + 0.32, 0.7, 0.6, 34);
+    noise(c, t + 0.32, 0.3, 0.3, 700, 160);
+  },
+  (c, t) => {
+    for (let i = 0; i < 18; i++) noise(c, t + i * 0.045, 0.035, 0.1, 5200, 4300, 0.004);
+    tone(c, "sine", 1600, t, 0.9, 0.06, 200);
+  },
+  (c, t) => {
+    noise(c, t, 0.06, 0.55, 1800, 500, 0.002);
+    tone(c, "triangle", 130, t, 0.16, 0.5, 70);
+    tone(c, "sawtooth", 88, t + 0.2, 0.7, 0.05, 150, 0.2);
+  },
+  (c, t) => [0, 4, 7, 12, 16, 19].forEach((s, i) => tone(c, "square", 523 * 2 ** (s / 12), t + i * 0.055, 0.2, 0.06)),
+  (c, t) => {
+    bell(c, 1046, t, 1.6, 0.13);
+    bell(c, 784, t + 0.32, 1.8, 0.13);
+    noise(c, t + 0.2, 0.9, 0.12, 300, 900, 0.3);
+  },
+];
+
+export function playRitualStep(novelId: number, v: number) {
+  const c = ready();
+  if (c) STEPS[novelId % STEPS.length](c, c.currentTime, v);
+}
+
+export function playRitualDone(novelId: number) {
+  const c = ready();
+  if (c) DONES[novelId % DONES.length](c, c.currentTime);
+}
+
 /** Раскрытие тома: marks — моменты повышения света, burst — вспышка (секунды от старта). */
 export function playOpening(marks: number[], burst: number, tier: ExtractionTier) {
   const c = ready();

@@ -4,8 +4,9 @@ import type { CharacterCard, ExtractionTier, NovelInfo } from "../data/types";
 import { explorerTx } from "../config";
 import { cardArt } from "../art";
 import { getHeroRevealQuote } from "../data/quotes";
-import { playArrival, playFlip, playOpening, playStar, setSfxEnabled, startCharge } from "../audio/sfx";
+import { playArrival, playFlip, playOpening, playRitualDone, playRitualStep, playStar, setSfxEnabled, startCharge } from "../audio/sfx";
 import { TIER_COLOR, TIER_RANK, TIER_STARS, openingPlan } from "../three/tiers";
+import { RITUALS } from "../three/ritualInfo";
 import { HoloCard } from "./HoloCard";
 import { SummonStage } from "./SummonStage";
 
@@ -42,7 +43,9 @@ interface GachaRevealModalProps {
 
 type Phase = "seal" | "opening" | "cards" | "done";
 
-const HOLD_MS = 750;
+/** Кому неудобно тянуть, может просто держать: это дольше, но тоже работает. */
+const HOLD_MS = 2000;
+const LIFT_MS = 1300;
 
 const Star = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -120,12 +123,14 @@ const Session: React.FC<GachaRevealModalProps & { onReplay: () => void }> = ({
   const { items, novel } = result;
   const single = items.length === 1;
   const [phase, setPhase] = useState<Phase>("seal");
-  const [holding, setHolding] = useState(false);
   const [flipped, setFlipped] = useState<boolean[]>(() => items.map(() => false));
   const [queue, setQueue] = useState<number[]>([]);
   const chargeRef = useRef(0);
   const sealRef = useRef<HTMLButtonElement>(null);
   const timersRef = useRef<number[]>([]);
+  const ritual = RITUALS[novel.id % RITUALS.length];
+  /** Жест: down — палец прижат, goal — куда он довёл предмет, auto — завершить самому (клавиатура). */
+  const grip = useRef({ down: false, auto: false, goal: 0, held: 0, x: 0, y: 0, angle: 0, from: 0 });
 
   const tiers = useMemo(() => items.map((i) => i.rarity), [items]);
   const best = tiers.reduce<ExtractionTier>((a, b) => (TIER_RANK[b] > TIER_RANK[a] ? b : a), "MISS");
@@ -145,37 +150,89 @@ const Session: React.FC<GachaRevealModalProps & { onReplay: () => void }> = ({
   }, [items]);
 
   const open = useCallback(() => {
-    setHolding(false);
     chargeRef.current = 1;
     const plan = openingPlan(best);
+    playRitualDone(novel.id);
     playOpening(plan.steps.map((s) => s.at), plan.burst, best);
     setPhase("opening");
-  }, [best]);
+  }, [best, novel.id]);
 
   const burst = useCallback(() => setPhase(single ? "done" : "cards"), [single]);
 
-  // Удержание печати: заряд растёт, при отпускании спадает.
+  // Предмет догоняет палец, а если отпустить раньше времени, возвращается на место.
   useEffect(() => {
     if (phase !== "seal") return;
-    const hum = holding ? startCharge() : null;
+    const { gesture, steps } = ritual;
+    let hum: ReturnType<typeof startCharge> | null = null;
     let raf = 0;
     let last = performance.now();
+    let sounded = 0;
     const tick = (now: number) => {
-      const dt = now - last;
+      const dt = Math.min(50, now - last);
       last = now;
-      const next = chargeRef.current + (holding ? dt / HOLD_MS : -dt / 350);
-      chargeRef.current = Math.max(0, Math.min(1, next));
-      hum?.set(chargeRef.current);
-      sealRef.current?.style.setProperty("--charge", String(chargeRef.current));
-      if (holding && chargeRef.current >= 1) return open();
-      if (holding || chargeRef.current > 0) raf = requestAnimationFrame(tick);
+      const g = grip.current;
+      const v = chargeRef.current;
+      let next = v;
+      if (g.auto) next = v + dt / 800;
+      else if (gesture.kind === "tap") {
+        if (g.down) g.held += dt;
+        if (g.held > 700) {
+          g.held = 0;
+          g.goal += 1 / gesture.count;
+        }
+        next = Math.min(g.goal, v + dt / 260);
+      } else if (g.down) {
+        g.held += dt;
+        const byHold = g.from + g.held / (gesture.kind === "hold" ? LIFT_MS : HOLD_MS);
+        next = v + (Math.max(g.goal, byHold) - v) * (1 - Math.exp(-dt / 45));
+      } else next = v - dt / 500;
+      next = Math.max(0, Math.min(1, next));
+      if (next !== v) {
+        chargeRef.current = next;
+        sealRef.current?.style.setProperty("--charge", String(next));
+      }
+      if (next > 0 && !hum) hum = startCharge();
+      hum?.set(next * 0.7);
+      const step = Math.floor(next * steps + 0.03);
+      if (step > sounded) playRitualStep(novel.id, step / steps);
+      sounded = step;
+      if (next >= 0.985) return open();
+      raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
       hum?.stop();
     };
-  }, [holding, phase, open]);
+  }, [phase, open, ritual, novel.id]);
+
+  const angleAt = (e: React.PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return Math.atan2(e.clientY - r.top - r.height * 0.46, e.clientX - r.left - r.width / 2);
+  };
+  const grab = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const g = grip.current;
+    if (ritual.gesture.kind === "tap") g.goal = Math.min(1, g.goal + 1 / ritual.gesture.count);
+    else g.goal = chargeRef.current;
+    Object.assign(g, { down: true, held: 0, from: chargeRef.current, x: e.clientX, y: e.clientY, angle: angleAt(e) });
+  };
+  const pull = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const g = grip.current;
+    if (!g.down) return;
+    const { gesture } = ritual;
+    if (gesture.kind === "drag") {
+      const reach = Math.min(230, e.currentTarget.clientHeight * 0.28);
+      g.goal = g.from + ((e.clientX - g.x) * gesture.x + (e.clientY - g.y) * gesture.y) / reach;
+    } else if (gesture.kind === "turn") {
+      const a = angleAt(e);
+      const step = Math.atan2(Math.sin(a - g.angle), Math.cos(a - g.angle));
+      g.angle = a;
+      g.goal = Math.max(0, g.goal + step / (gesture.turns * Math.PI * 2));
+    }
+  };
+  const letGo = () => void (grip.current.down = false);
 
   const isShow = (i: number) => TIER_RANK[items[i].rarity] >= 2 && items[i].card !== null;
 
@@ -268,26 +325,22 @@ const Session: React.FC<GachaRevealModalProps & { onReplay: () => void }> = ({
       />
 
       {phase === "seal" && (
-        <div className="seal">
-          <p>{single ? "Том ждёт" : "Пять героев ждут"}</p>
-          <button
-            ref={sealRef}
-            type="button"
-            className="seal__btn"
-            onPointerDown={(e) => {
-              if (e.button !== 0) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              setHolding(true);
-            }}
-            onPointerUp={() => setHolding(false)}
-            onPointerCancel={() => setHolding(false)}
-            onContextMenu={(e) => e.preventDefault()}
-            // detail === 0 — клавиатура или скринридер: удержание им не нужно.
-            onClick={(e) => e.detail === 0 && open()}
-          >
-            <span>Удерживайте, чтобы сорвать печать</span>
-          </button>
-        </div>
+        <button
+          ref={sealRef}
+          type="button"
+          className={`seal is-${ritual.gesture.kind}`}
+          onPointerDown={grab}
+          onPointerMove={pull}
+          onPointerUp={letGo}
+          onPointerCancel={letGo}
+          onContextMenu={(e) => e.preventDefault()}
+          // detail === 0 — клавиатура или скринридер: жест им не нужен.
+          onClick={(e) => e.detail === 0 && (grip.current.auto = true)}
+        >
+          <strong>{ritual.title}</strong>
+          <span>{ritual.hint}</span>
+          <i aria-hidden="true" />
+        </button>
       )}
 
       {phase === "cards" && (
